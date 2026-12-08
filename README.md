@@ -4,7 +4,7 @@ An AI agent that estimates whether a specific Canadian credit card is worth gett
 
 Pick a card and answer a few questions about how you spend. The agent returns the card's estimated **net annual value**: rewards, sign-up bonus and perks you would use, minus the annual fee, foreign-exchange fees and interest. The value is shown as a **range**, with the **break-even point**, **year 1** and **year 2+** shown separately, and every assumption listed.
 
-> **Status: planning.** The documentation and build plan are written. There is no application code yet. Next: Phase 0 (project setup and CI) in [docs/PLAN.md](docs/PLAN.md).
+> **Status: Phase 0 done (project setup and CI).** Next: Phase 1, card data. See [docs/PLAN.md](docs/PLAN.md).
 
 ## How it works
 
@@ -16,7 +16,7 @@ Pick a card and answer a few questions about how you spend. The agent returns th
 
 ## How to run
 
-The app is not built yet. Setup steps arrive in Phase 0. The planned commands are:
+You need [uv](https://docs.astral.sh/uv/) (a Python package and environment manager). The web app is not built yet; the test commands work today.
 
 ```bash
 git clone https://github.com/Marzieniaki/credit-card-value-agent.git
@@ -24,7 +24,8 @@ cd credit-card-value-agent
 uv sync                                   # create .venv and install dependencies
 cp .env.example .env                      # then add your ANTHROPIC_API_KEY
 uv run pytest                             # run the tests (no API key needed)
-uv run fastapi dev                        # start the web app locally
+uv run ruff check                         # lint
+uv run fastapi dev                        # start the web app (from Phase 6)
 ```
 
 ## Documentation
