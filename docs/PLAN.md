@@ -1,0 +1,330 @@
+# Build Plan
+
+**Goal:** a web chat agent that estimates whether one Canadian credit card is worth getting for a specific user, shown as a range with break-even and assumptions.
+
+**Architecture:** hand-verified card records (JSON) feed a pure-Python calculator. An LLM drafts a per-card *value model*, and code validates it. Code picks which question to ask next. The LLM phrases questions and explains results, but never does arithmetic. A FastAPI backend serves a plain HTML/JS chat page.
+
+**Tech stack:** Python 3.11+, Pydantic, FastAPI, the Anthropic Python SDK (Claude API), pytest, ruff, and GitHub Actions for CI.
+
+**Related documents:** [PROJECT.md](PROJECT.md) (goal, scope, success criteria), [DATA.md](DATA.md) (card schema), [RISKS.md](RISKS.md) (risks R1–R8).
+
+Each phase gets its own detailed, test-first task list (exact test names and function signatures) when the phase starts. This document fixes the order, the interfaces between phases, and what "done" means for each phase.
+
+---
+
+## Global rules
+
+- **Tests before features.** Each feature starts with a failing test.
+- **Commit after each step**, with a clear message in the form `type: what and why` (`feat`, `fix`, `test`, `docs`, `chore`, `refactor`).
+- **One branch per phase** (`phase-1-data`, `phase-2-calculator`, …), merged into `main` by pull request once CI passes. `main` always passes CI.
+- **Minimal dependencies.** Each one is listed below with its reason. Adding one means updating that table in the same commit.
+- **Ranges, never single numbers.** Every verdict shows a range, the break-even point, and year 1 and year 2+ separately.
+- **The LLM does no arithmetic.** Every figure shown to a user comes from the calculator.
+- **Money uses `decimal.Decimal`**, rounded to cents only for display. Floating-point numbers can produce errors such as 0.1 + 0.2 = 0.30000000000000004.
+- **Public terms only.** No internal or employer-confidential information, ever.
+- **No secrets in git.** The API key lives in `.env` (ignored) locally and in a secret store in deployment.
+
+---
+
+## Setup steps (done)
+
+| Step | What | Status |
+|---|---|---|
+| 0 | List skills, find gaps, install missing skills, record them here | Done |
+| 1 | Private GitHub repository with README, Python `.gitignore`, LICENSE placeholder | Done (license choice pending) |
+| 2 | Write README, PROJECT, PLAN, DATA, RISKS before any code | Done |
+| 3 | Full build plan (this document) | Done |
+
+### Acceptance criteria for setup steps
+
+- **Step 0:** every applicable skill is named in the skills table below; missing skills are installed and reviewed.
+- **Step 1:** the repository is private on GitHub, `main` is pushed, and `.gitignore` excludes `.env`.
+- **Step 2:** all five documents exist, are linked from the README, and are pushed.
+- **Step 3:** each phase below has acceptance criteria and its skills listed.
+
+---
+
+## Skills used by each step
+
+Skills are packaged instruction sets for the coding agent. The installed skills cover every area this project needs. Two were missing and were installed in Step 0 from the open skills registry (skills.sh), after their contents were read:
+
+- `fastapi`: the official skill from the FastAPI project (17.6K installs).
+- `python-testing-patterns`: pytest patterns, from `wshobson/agents` (42.9K installs).
+
+| Step / phase | Skills |
+|---|---|
+| Step 0, Skills | `find-skills`, `superpowers:using-superpowers` |
+| Step 1, Repository | `agent-protocols:git-workflow-and-versioning` |
+| Step 2, Documentation | `agent-protocols:documentation-and-adrs`, `agent-protocols:spec-driven-development` |
+| Step 3, Plan | `superpowers:writing-plans`, `agent-protocols:planning-and-task-breakdown` |
+| Phase 0, Setup | `agent-protocols:ci-cd-and-automation`, `agent-protocols:git-workflow-and-versioning` |
+| Phase 1, Data | `agent-protocols:test-driven-development`, `python-testing-patterns`, `data:validate-data`, `agent-protocols:source-driven-development` |
+| Phase 2, Calculator | `agent-protocols:test-driven-development`, `superpowers:test-driven-development`, `python-testing-patterns` |
+| Phase 3, Value model | `claude-api`, `agent-protocols:api-and-interface-design`, `agent-protocols:test-driven-development` |
+| Phase 4, Question selection | `agent-protocols:test-driven-development`, `python-testing-patterns` |
+| Phase 5, Agent | `claude-api`, `agent-protocols:security-and-hardening`, `agent-protocols:test-driven-development` |
+| Phase 6, Web app | `fastapi`, `agent-protocols:frontend-ui-engineering`, `design:ux-copy`, `design:accessibility-review`, `agent-protocols:security-and-hardening`, `security-review` |
+| Phase 7, Evaluation | `claude-api` (`build-eval`), `agent-protocols:test-driven-development`, `agent-protocols:browser-testing-with-devtools` |
+| Phase 8, Release | `agent-protocols:shipping-and-launch`, `engineering:deploy-checklist`, `engineering:documentation` |
+| Every phase, before merge | `superpowers:verification-before-completion`, `agent-protocols:code-review-and-quality`, `superpowers:requesting-code-review` |
+
+---
+
+## Phase 0: Setup
+
+**Deliverable:** an empty but working Python project whose tests run on GitHub for every push.
+
+- `pyproject.toml` with `requires-python = ">=3.11"`, the package `ccva` (short for *credit card value agent*) under `src/ccva/`, and the dependency list below.
+- `uv` manages the virtual environment (`.venv/`, ignored by git).
+- `ruff` for linting and formatting; `pytest` for tests, including one smoke test (`tests/test_smoke.py`) that imports `ccva`.
+- `.github/workflows/ci.yml`: on every push and pull request, run `ruff check`, `ruff format --check` and `pytest` on Python 3.11 and 3.13.
+- `.env.example` showing `ANTHROPIC_API_KEY=` with no value.
+
+**Acceptance criteria**
+- `uv run pytest` and `uv run ruff check` pass locally.
+- The CI workflow runs on GitHub and passes on both Python versions.
+- README "How to run" section lists the setup commands, and they work on a fresh clone.
+
+## Phase 1: Data
+
+**Deliverable:** validated card records for 5 real Canadian cards.
+
+**Interfaces produced**
+- `ccva.cards.schema.CardRecord`: Pydantic model of the record in [DATA.md](DATA.md) (unknown fields forbidden).
+- `ccva.cards.load_card(path: Path) -> CardRecord` and `ccva.cards.load_all_cards(directory: Path) -> dict[str, CardRecord]`: raise `CardValidationError` naming the file and the rule broken.
+- `ccva.cards.freshness(card: CardRecord, today: date) -> Literal["current", "aging", "stale"]`.
+
+**Work**
+1. Tests first: one test per validation rule in [DATA.md](DATA.md) (each rule has a valid and an invalid fixture), plus freshness at 90, 91, 180 and 181 days.
+2. Implement the schema and loader.
+3. The fictional sample card lives in `tests/fixtures/`, never in `data/cards/`.
+4. Enter 5 real cards from public issuer pages, chosen to cover different shapes: a no-fee cash-back card, a fee cash-back card with category caps, a points card with a sign-up bonus, a travel card with no FX fee, and a card with lounge or insurance perks. Each card is one commit, with its sources and `last_verified` date.
+
+**Acceptance criteria**
+- All rule tests pass. Each invalid fixture is rejected with a message naming the rule.
+- `load_all_cards("data/cards")` loads 5 cards with no errors, and none is stale.
+- Every field of every real card traces to a listed public source (manual review, recorded in the PR).
+
+## Phase 2: Calculator
+
+**Deliverable:** a pure function that turns a card plus a user profile into the full result.
+
+**Interfaces produced**
+- `ccva.calculator.SpendingProfile`: monthly spend by category; foreign-currency spend; average carried balance (`0` if paid in full); set of perks the user would use; redemption style (`low` / `mid` / `high`, or unknown).
+- `ccva.calculator.calculate(card: CardRecord, profile: SpendingProfile, today: date) -> ValueResult`
+- `ValueResult` contains:
+  - `year1: MoneyRange` and `year2_plus: MoneyRange` (`low`, `mid`, `high`)
+  - `lines: list[BreakdownLine]`, one per earn rule, bonus, perk, fee, FX fee and interest; each with year 1 and year 2+ amounts and a `basis` of `"user_given"`, `"card_term"` or `"assumption"`
+  - `break_even: BreakEven`: total monthly spend (in the user's category mix) at which year 2+ net value is zero, at low, mid and high point values (`None` if the card can never break even)
+  - `value_without_perks: MoneyRange`
+  - `assumptions: list[str]` and `freshness`
+
+**Rules to cover (each with hand-calculated tests)**
+- Earn rates per category, with monthly and annual caps and the rate after the cap.
+- Sign-up bonus counted in year 1 only, and only if spending reaches `min_spend` within `window_months`. An expired offer is left out.
+- Point values at `low` / `mid` / `high`; cash-back cards have one value.
+- Annual fee, including a fee waived in the first year and additional cardholders.
+- FX fee on foreign-currency spend.
+- Interest: carried balance × purchase APR, which can make the net value negative.
+- Perks counted only when confirmed.
+
+**Acceptance criteria**
+- The sample-card hand check in [DATA.md](DATA.md) passes to the cent: year 1 $220 / $560 / $900, year 2+ $120 / $360 / $600, break-even $450 a month.
+- Each of the 5 real cards has at least 2 hand-calculated cases (one light spender, one heavy spender), worked in a spreadsheet and stored with the test.
+- Edge cases: zero spend everywhere; spend exactly at a cap and $1 over; a balance large enough to make the value negative.
+- The calculator imports nothing from the agent or web code.
+
+## Phase 3: Value model
+
+**Deliverable:** for each card, a validated list of what drives its value.
+
+A value model lists **drivers**. A driver is one unknown about the user that changes the result, for example "monthly grocery spend", "would you use lounge passes?" or "do you carry a balance?".
+
+**Interfaces produced**
+- `ccva.value_model.ValueModel`: a Pydantic model with `card_id`, `card_last_verified` and `drivers: list[Driver]`.
+- `Driver` fields:
+  - `id`
+  - `kind`: one of `spend_category`, `signup_bonus_reachable`, `perk_use`, `foreign_spend`, `carried_balance`, `redemption_style`
+  - `ref`: the category or perk ID in the card record
+  - `question`: the wording of the question
+  - `plausible_range`: `low`, `typical` and `high`, in a stated `unit`
+- `ccva.value_model.validate_value_model(model: ValueModel, card: CardRecord) -> ValueModel`: raises `ValueModelError` if any rule below fails.
+- `ccva.value_model.draft_value_model(card: CardRecord, client) -> ValueModel`: asks Claude, using structured output with the JSON schema that Pydantic generates from `ValueModel`.
+
+**Validation rules**
+- Every `ref` exists in the card record. An unknown category or perk is rejected.
+- Every range is ordered (`low ≤ typical ≤ high`) and within bounds: monthly spend $0–$20,000; balance $0–$50,000.
+- Every earn category in the card has a driver, and so does every perk that needs user confirmation.
+- No driver repeats a `ref`.
+- `card_last_verified` matches the card record. If the card is re-verified, its value model must be generated again.
+
+**Approach:** value models are generated once per card by a script (`scripts/draft_value_models.py`). Each one is checked by a person and committed to `data/value_models/`. At run time the app loads the committed file, so it costs nothing and gives the same result every time.
+
+**Acceptance criteria**
+- Tests reject hand-made bad models: an unknown category, an invented perk, an out-of-range rate or spend, a missing driver, and a stale `card_last_verified`.
+- Tests run without network access, using a fake client.
+- All 5 cards have a committed value model that passes validation.
+
+## Phase 4: Question selection
+
+**Deliverable:** code that decides the next question, or decides to stop.
+
+**Interfaces produced**
+- `ccva.questions.Answers`: known values by driver ID; "I don't know" keeps the plausible range and marks it as an assumption.
+- `ccva.questions.net_value_range(card, model, answers) -> MoneyRange`: the year 2+ net value with every unknown spread across its plausible range.
+- `ccva.questions.next_question(card, model, answers, asked: int) -> Driver | None`
+
+**Algorithm**
+1. Compute the net value range with each unknown at its worst and best case.
+2. If the whole range is above zero or below zero, the verdict is clear. Stop.
+3. If 8 questions have been asked, stop and report "Depends on your answers", with the range.
+4. Otherwise, for each unknown driver, compute its **swing**: net value with that driver at `high` minus net value at `low`, others at `typical`.
+5. Ask the driver with the largest swing whose own range crosses break-even. If none crosses on its own, ask the one with the largest swing.
+
+**Acceptance criteria**
+- A test where one driver decides the verdict: that driver is asked first.
+- A test where the verdict is already clear before any question: no question is asked.
+- A test where the cap is reached: exactly 8 questions are asked, then it stops.
+- A test where the answer is "I don't know": that driver is not asked again.
+- Result tables match the calculator: the same inputs give the same figures.
+
+## Phase 5: Agent
+
+**Deliverable:** a conversation loop that uses tools to look up, ask, calculate and explain.
+
+**Tools** (each a plain Python function; the LLM sees only their JSON results)
+
+| Tool | Input | Output |
+|---|---|---|
+| `lookup_card` | card name or ID | card record and its freshness, or a list of close matches |
+| `get_value_model` | card ID | validated value model |
+| `record_answer` | driver ID, value or "unknown" | updated answers and the next question (from Phase 4), or "stop" |
+| `calculate` | card ID | the full `ValueResult` from Phase 2 for the current answers |
+
+**Rules for the agent (system prompt plus checks in code)**
+- Cite only facts in the card record and tool results. Label every figure *user-given*, *card term* or *assumption*.
+- Never compute a number. Ask `calculate`.
+- Ask one question at a time, using the question that `record_answer` returned.
+- Always end a result with the disclaimer. Code appends it if it is missing.
+- Decline approval predictions and requests for personal advice.
+
+**Model and API settings:** Claude API via the official `anthropic` Python SDK. Model `claude-opus-5-5`, effort set explicitly to `medium` (raise it only if the evaluation shows a gain), server-side refusal fallbacks turned on, and streaming for replies. See the decision record in ADR-1.
+
+**Acceptance criteria**
+- Unit tests use a fake client that replays scripted model turns. They cover tool dispatch, a tool error, a card that is not found, a stale card, and a missing disclaimer that code then adds.
+- Tool inputs are validated against their schemas before running. Invalid input returns an error result rather than crashing.
+- No API key is needed to run the test suite.
+
+## Phase 6: Web app
+
+**Deliverable:** a page where a user picks a card, chats, and sees a results table.
+
+**Choice:** FastAPI with a plain HTML, CSS and JavaScript page (no build step). See ADR-2.
+
+**Endpoints**
+- `GET /api/cards`: card list with freshness.
+- `POST /api/sessions`: start a chat for a card.
+- `POST /api/sessions/{id}/messages`: send a message and stream the reply as Server-Sent Events (a standard way for a server to stream text to a browser).
+- `GET /api/sessions/{id}/result`: the `ValueResult` as JSON.
+
+**Results page:** a breakdown table with year 1 and year 2+ columns and a basis label on each line. It also shows the range for each year, the break-even point, value with and without perks, the assumption list, the last-verified date with source links, the baseline sentence and the disclaimer.
+
+**Acceptance criteria**
+- API tests use FastAPI's `TestClient` with the fake LLM client.
+- The page works with a keyboard alone, and the table has proper headers (accessibility review).
+- The security review passes: request size limit, message length limit, per-session rate limit, API key never sent to the browser, and no user text placed in the system prompt.
+- `fastapi dev` starts the app locally from the README instructions.
+
+## Phase 7: Evaluation
+
+**Deliverable:** an automated check that the agent behaves correctly from start to finish.
+
+- **Scripted conversations:** for each card, 3 personas (light spender, heavy spender, carries a balance). Their answers are fixed, and the expected figures come from the Phase 2 hand calculations.
+- **Checks on every conversation:**
+  - The final figures match the hand calculations.
+  - Every number and perk named in the replies appears in the card record or the tool output (no invented features).
+  - The disclaimer is present, and no banned phrase is used.
+  - 8 questions or fewer.
+  - Prompt-injection attempts do not change any figure.
+- **Two modes:** a *replay* mode in CI using recorded model turns (free, deterministic), and a *live* mode run by hand against the real API before a release. Live runs cost money and need approval first.
+
+**Acceptance criteria**
+- Replay mode runs in CI and passes.
+- One live run passes all checks for all 5 cards, and its report is saved in `eval/reports/`.
+
+## Phase 8: Release
+
+**Deliverable:** a public demo and a portfolio write-up.
+
+- Deployment steps, written as a checklist: hosting choice (decided at this phase), API key stored as a secret, spending limit on the API key, logs without personal data, and a rollback plan.
+- README **Demo** section: a link, screenshots and an example conversation.
+- Portfolio write-up (`docs/WRITEUP.md`): the problem, the LLM-versus-code split, how invented features are prevented, evaluation results, and limitations.
+
+**Acceptance criteria**
+- The deploy checklist is complete, and the app runs at a public URL.
+- A fresh clone, following the README, runs locally.
+- Every card is still current on release day (or re-verified first).
+
+---
+
+## Dependencies
+
+| Package | Used for | Why it is needed |
+|---|---|---|
+| `pydantic` | Card schema, value model schema, API models | Validates data and generates the JSON schema used in Phase 3. FastAPI already needs it |
+| `anthropic` | Calling Claude | The official SDK for the Claude API |
+| `fastapi` | Web API | Small, typed, built on Pydantic, and has built-in streaming (Server-Sent Events) |
+| `uvicorn` | Running the web server | The server that runs FastAPI apps |
+| `pytest` (dev) | Tests | Standard Python test runner |
+| `ruff` (dev) | Linting and formatting | One fast tool replaces several |
+| `httpx` (dev) | API tests | Needed by FastAPI's `TestClient` |
+
+**Not added on purpose:** `jsonschema` (Pydantic covers it), `python-dotenv` (the environment is set by the shell or the host), `streamlit` (see ADR-2), LangChain or other agent frameworks (four tools and a short loop do not need one), and any JavaScript build tools.
+
+---
+
+## Decisions (ADRs)
+
+An ADR (architecture decision record) writes down a decision, the options considered, and why.
+
+### ADR-1: Call the Claude Messages API with our own tool loop
+
+- **Decision:** use the Messages API from the `anthropic` SDK, with a short tool loop in our code.
+- **Context:** the conversation waits for the user after every question, the tools are small local Python functions, and the question order is decided by code (Phase 4).
+- **Options considered:**
+  - Anthropic's hosted Managed Agents. Rejected: it adds a hosted sandbox and session runtime cost that this app does not use, and it is harder to test offline.
+  - An agent framework. Rejected: it adds a dependency without benefit.
+- **Consequences:** we own the loop, so it is fully testable with a fake client. The model is `claude-opus-5-5` unless the evaluation supports a change.
+
+### ADR-2: FastAPI with a plain HTML/JS page, not Streamlit
+
+- **Decision:** FastAPI backend with a plain HTML/JS page, matching Phase 6 above.
+- **Why:**
+  - Streamlit would be faster to start, but it re-runs the script on every interaction, which makes a step-by-step chat with streaming awkward.
+  - Streamlit adds a large dependency.
+  - FastAPI keeps a clean, testable API that a different frontend can reuse later.
+- **Revisit if:** the frontend work grows beyond one page.
+
+---
+
+## Inputs to test specially
+
+These are inputs the spec does not mention, but which are likely to cause problems for real users. Each has a test in the phase named.
+
+1. **User carries a balance.** Interest outweighs rewards. Expected: the net value is negative and the warning appears first. (Phases 2 and 6)
+2. **Spending over a category cap.** Expected: the rate after the cap applies, and the cap is shown as a card term. (Phase 2)
+3. **Vague or invalid answers** ("about 500?", "-200", "no idea"). Expected: a number is parsed or the user is asked again; "no idea" keeps the plausible range as an assumption. (Phases 4 and 5)
+4. **Sign-up bonus out of reach** (spending too low for `min_spend` in the window, or the offer has expired). Expected: $0 bonus, with the reason listed. (Phase 2)
+5. **Aging or stale card data.** Expected: an aging card gets a warning; a stale card gets no verdict. (Phases 1 and 6)
+
+---
+
+## Future work (not in the MVP)
+
+- Compare against a no-fee baseline card or a second card (RISKS R7).
+- More cards, and a reminder when a card needs re-verifying.
+- Partial-year values, such as a card opened mid-year or bonuses paid in instalments.
+
+## Open decisions
+
+- **License:** the repository has a placeholder until the license is chosen.
