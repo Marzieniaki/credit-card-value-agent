@@ -44,4 +44,4 @@ Card data comes only from public issuer terms. This project is not affiliated wi
 
 ## License
 
-Not chosen yet. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

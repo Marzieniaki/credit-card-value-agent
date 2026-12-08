@@ -31,14 +31,14 @@ Each phase gets its own detailed, test-first task list (exact test names and fun
 | Step | What | Status |
 |---|---|---|
 | 0 | List skills, find gaps, install missing skills, record them here | Done |
-| 1 | Private GitHub repository with README, Python `.gitignore`, LICENSE placeholder | Done (license choice pending) |
+| 1 | GitHub repository with README, Python `.gitignore` and LICENSE (MIT); made public | Done |
 | 2 | Write README, PROJECT, PLAN, DATA, RISKS before any code | Done |
 | 3 | Full build plan (this document) | Done |
 
 ### Acceptance criteria for setup steps
 
 - **Step 0:** every applicable skill is named in the skills table below; missing skills are installed and reviewed.
-- **Step 1:** the repository is private on GitHub, `main` is pushed, and `.gitignore` excludes `.env`.
+- **Step 1:** the repository exists on GitHub (created private, now public), `main` is pushed, and `.gitignore` excludes `.env`.
 - **Step 2:** all five documents exist, are linked from the README, and are pushed.
 - **Step 3:** each phase below has acceptance criteria and its skills listed.
 
@@ -327,4 +327,4 @@ These are inputs the spec does not mention, but which are likely to cause proble
 
 ## Open decisions
 
-- **License:** the repository has a placeholder until the license is chosen.
+- **Hosting** for the public demo (Phase 8).
