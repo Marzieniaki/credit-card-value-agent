@@ -5,7 +5,9 @@ description = "Credit Card Value Agent: estimates whether a Canadian credit card
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "pydantic>=2.7",
+]
 
 [dependency-groups]
 dev = [
