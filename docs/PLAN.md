@@ -121,9 +121,12 @@ Skills are packaged instruction sets for the coding agent. The installed skills 
 
 **Rules to cover (each with hand-calculated tests)**
 - Earn rates per category, with monthly and annual caps and the rate after the cap.
-- Sign-up bonus counted in year 1 only, and only if spending reaches `min_spend` within `window_months`. An expired offer is left out.
+- Shared caps: several categories counting toward one combined limit.
+- Chosen categories: the calculator picks the options that earn the user the most.
+- Sign-up bonus parts, each counted in year 1 only and only if spending reaches its `min_spend` within `window_months` (or, for `each_month`, in each month it does). An expired offer is left out.
+- Intro rates in year 1 only, for their duration and up to their `spend_cap`.
 - Point values at `low` / `mid` / `high`; cash-back cards have one value.
-- Annual fee, including a fee waived in the first year and additional cardholders.
+- Card fee, annual or monthly, including a fee waived in the first year, fee waivers the user qualifies for, and additional cardholders.
 - FX fee on foreign-currency spend.
 - Interest: carried balance × purchase APR, which can make the net value negative.
 - Perks counted only when confirmed.
@@ -144,8 +147,8 @@ A value model lists **drivers**. A driver is one unknown about the user that cha
 - `ccva.value_model.ValueModel`: a Pydantic model with `card_id`, `card_last_verified` and `drivers: list[Driver]`.
 - `Driver` fields:
   - `id`
-  - `kind`: one of `spend_category`, `signup_bonus_reachable`, `perk_use`, `foreign_spend`, `carried_balance`, `redemption_style`
-  - `ref`: the category or perk ID in the card record
+  - `kind`: one of `spend_category`, `signup_bonus_reachable`, `fee_waiver`, `perk_use`, `foreign_spend`, `carried_balance`, `redemption_style`
+  - `ref`: the category, perk or fee-waiver ID in the card record
   - `question`: the wording of the question
   - `plausible_range`: `low`, `typical` and `high`, in a stated `unit`
 - `ccva.value_model.validate_value_model(model: ValueModel, card: CardRecord) -> ValueModel`: raises `ValueModelError` if any rule below fails.
@@ -154,7 +157,7 @@ A value model lists **drivers**. A driver is one unknown about the user that cha
 **Validation rules**
 - Every `ref` exists in the card record. An unknown category or perk is rejected.
 - Every range is ordered (`low ≤ typical ≤ high`) and within bounds: monthly spend $0–$20,000; balance $0–$50,000.
-- Every earn category in the card has a driver, and so does every perk that needs user confirmation.
+- Every earn category in the card (including chosen-category options) has a driver, and so does every perk that needs user confirmation and every fee waiver.
 - No driver repeats a `ref`.
 - `card_last_verified` matches the card record. If the card is re-verified, its value model must be generated again.
 
@@ -323,7 +326,8 @@ These are inputs the spec does not mention, but which are likely to cause proble
 
 - Compare against a no-fee baseline card or a second card (RISKS R7).
 - More cards, and a reminder when a card needs re-verifying.
-- Partial-year values, such as a card opened mid-year or bonuses paid in instalments.
+- Partial-year values, such as a card opened mid-year.
+- Rates at specific stores (for example, a higher rate at one grocery chain).
 
 ## Open decisions
 
