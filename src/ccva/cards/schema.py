@@ -10,6 +10,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+RateUnit = Literal["points_per_dollar", "percent"]
+
 Category = Literal[
     "grocery",
     "dining",
@@ -39,10 +41,43 @@ class Source(_Strict):
     retrieved: date
 
 
-class AnnualFee(_Strict):
-    primary: Annotated[Decimal, Field(ge=0, le=2000)]
-    additional_card: Annotated[Decimal, Field(ge=0, le=2000)]
+MAX_FEE_PER_YEAR = Decimal(2000)
+PERIODS_PER_YEAR = {"annual": 1, "monthly": 12}
+
+
+class FeeWaiver(_Strict):
+    """A condition that removes some or all of the fee, for example a minimum balance."""
+
+    id: str
+    condition: str
+    waived_amount: Annotated[Decimal, Field(gt=0)]
+
+
+class CardFee(_Strict):
+    """The card's fee. Every amount is charged once per `period`."""
+
+    amount: Annotated[Decimal, Field(ge=0, le=MAX_FEE_PER_YEAR)]
+    period: Literal["annual", "monthly"]
+    additional_card: Annotated[Decimal, Field(ge=0, le=MAX_FEE_PER_YEAR)]
     first_year_waived: bool
+    waivers: list[FeeWaiver]
+
+    @model_validator(mode="after")
+    def _check_fee(self) -> "CardFee":
+        per_year = PERIODS_PER_YEAR[self.period]
+        for name, value in (("amount", self.amount), ("additional_card", self.additional_card)):
+            if value * per_year > MAX_FEE_PER_YEAR:
+                raise ValueError(f"{name} {value} {self.period} is above {MAX_FEE_PER_YEAR} a year")
+        ids = [waiver.id for waiver in self.waivers]
+        if len(ids) != len(set(ids)):
+            raise ValueError("each fee waiver id must be unique")
+        for waiver in self.waivers:
+            if waiver.waived_amount > self.amount:
+                raise ValueError(
+                    f"waived_amount {waiver.waived_amount} on waiver {waiver.id!r} is more "
+                    f"than the fee {self.amount}"
+                )
+        return self
 
 
 class Cap(_Strict):
@@ -50,21 +85,88 @@ class Cap(_Strict):
     period: Literal["monthly", "annual"]
 
 
-class EarnRule(_Strict):
-    category: Category
+def _check_rate_limit(name: str, value: Decimal | None, unit: RateUnit) -> None:
+    limit = MAX_RATE[unit]
+    if value is not None and value > limit:
+        raise ValueError(f"{name} {value} is above the {limit} limit for {unit}")
+
+
+def _check_unique(name: str, categories: list[str]) -> None:
+    if len(categories) != len(set(categories)):
+        raise ValueError(f"{name} lists a category more than once")
+
+
+class _RateWithCap(_Strict):
+    """A rate, with an optional spending cap and the rate that applies after it."""
+
     rate: NonNegative
-    rate_unit: Literal["points_per_dollar", "percent"]
+    rate_unit: RateUnit
     cap: Cap | None
     rate_after_cap: NonNegative | None
 
     @model_validator(mode="after")
-    def _check_rates(self) -> "EarnRule":
-        limit = MAX_RATE[self.rate_unit]
-        for name, value in (("rate", self.rate), ("rate_after_cap", self.rate_after_cap)):
-            if value is not None and value > limit:
-                raise ValueError(f"{name} {value} is above the {limit} limit for {self.rate_unit}")
+    def _check_rates(self):
+        _check_rate_limit("rate", self.rate, self.rate_unit)
+        _check_rate_limit("rate_after_cap", self.rate_after_cap, self.rate_unit)
         if self.cap is not None and self.rate_after_cap is None:
             raise ValueError("rate_after_cap is required when a cap is set")
+        return self
+
+
+class EarnRule(_RateWithCap):
+    category: Category
+
+
+class SharedCap(_Strict):
+    """One spending cap shared by several categories (rule 14)."""
+
+    categories: Annotated[list[Category], Field(min_length=2)]
+    amount: Annotated[Decimal, Field(gt=0)]
+    period: Literal["monthly", "annual"]
+    rate_after_cap: NonNegative
+
+    @model_validator(mode="after")
+    def _check_categories(self) -> "SharedCap":
+        _check_unique("categories", self.categories)
+        return self
+
+
+class CategoryChoice(_RateWithCap):
+    """The cardholder picks `choose` categories from `options` to earn `rate` (rule 15)."""
+
+    choose: Annotated[int, Field(gt=0)]
+    options: Annotated[list[Category], Field(min_length=1)]
+
+    @model_validator(mode="after")
+    def _check_choice(self) -> "CategoryChoice":
+        _check_unique("options", self.options)
+        if "everything_else" in self.options:
+            raise ValueError("everything_else cannot be a chosen category option")
+        if self.choose > len(self.options):
+            raise ValueError(f"choose {self.choose} is more than the {len(self.options)} options")
+        return self
+
+
+class Duration(_Strict):
+    value: Annotated[int, Field(gt=0)]
+    unit: Literal["weeks", "months"]
+
+
+class IntroRate(_Strict):
+    """A higher rate for a limited time after the account opens (rule 13)."""
+
+    categories: Literal["all"] | Annotated[list[Category], Field(min_length=1)]
+    rate: NonNegative
+    rate_unit: RateUnit
+    duration: Duration
+    spend_cap: Annotated[Decimal, Field(gt=0)] | None
+    offer_ends: date | None
+
+    @model_validator(mode="after")
+    def _check_intro(self) -> "IntroRate":
+        _check_rate_limit("rate", self.rate, self.rate_unit)
+        if self.categories != "all":
+            _check_unique("categories", self.categories)
         return self
 
 
@@ -89,10 +191,13 @@ class PointsProgram(_Strict):
 
 
 class SignupBonus(_Strict):
+    """One part of a welcome offer (rule 12). A card may have several parts."""
+
     amount: Annotated[Decimal, Field(gt=0)]
     unit: Literal["points", "dollars"]
     min_spend: NonNegative
     window_months: Annotated[int, Field(gt=0)]
+    frequency: Literal["once", "each_month"]
     offer_ends: date | None
 
 
@@ -129,10 +234,13 @@ class CardRecord(_Strict):
     reward_type: Literal["cash_back", "points"]
     last_verified: date
     sources: Annotated[list[Source], Field(min_length=1)]
-    annual_fee: AnnualFee
+    card_fee: CardFee
     earn_rules: Annotated[list[EarnRule], Field(min_length=1)]
+    shared_caps: list[SharedCap]
+    chosen_categories: list[CategoryChoice]
+    intro_rates: list[IntroRate]
     points_program: PointsProgram | None = None
-    signup_bonus: SignupBonus | None
+    signup_bonuses: list[SignupBonus]
     perks: list[Perk]
     fees: Fees
     notes: str = ""
@@ -149,13 +257,41 @@ class CardRecord(_Strict):
             raise ValueError("earn_rules must include an everything_else rule")
 
         # Rule 4: rate unit matches reward type.
+        # Rules 13 and 15 apply the same check to intro rates and chosen categories.
         expected_unit = "points_per_dollar" if self.reward_type == "points" else "percent"
-        for rule in self.earn_rules:
-            if rule.rate_unit != expected_unit:
+        rated = [(f"earn rule {r.category!r}", r) for r in self.earn_rules]
+        rated += [("intro rate", r) for r in self.intro_rates]
+        rated += [("chosen categories", r) for r in self.chosen_categories]
+        for label, item in rated:
+            if item.rate_unit != expected_unit:
                 raise ValueError(
-                    f"rate_unit {rule.rate_unit!r} on {rule.category!r} does not match "
+                    f"rate_unit {item.rate_unit!r} on {label} does not match "
                     f"reward_type {self.reward_type!r} (expected {expected_unit!r})"
                 )
+
+        # Rule 14: shared caps refer to uncapped earn rules, each in one shared cap at most.
+        rules = {rule.category: rule for rule in self.earn_rules}
+        in_shared_cap: set[str] = set()
+        for shared in self.shared_caps:
+            _check_rate_limit("rate_after_cap", shared.rate_after_cap, expected_unit)
+            for category in shared.categories:
+                if category not in rules:
+                    raise ValueError(f"shared cap category {category!r} has no earn rule")
+                if rules[category].cap is not None:
+                    raise ValueError(
+                        f"category {category!r} has its own cap and cannot share a cap"
+                    )
+                if category in in_shared_cap:
+                    raise ValueError(f"category {category!r} is in more than one shared cap")
+                in_shared_cap.add(category)
+
+        # Rule 15: a chosen-category option must not also have a fixed earn rule.
+        for choice in self.chosen_categories:
+            for category in choice.options:
+                if category in rules:
+                    raise ValueError(
+                        f"chosen category option {category!r} also has a fixed earn rule"
+                    )
 
         # Rule 7: perk ids unique.
         perk_ids = [perk.id for perk in self.perks]
@@ -167,12 +303,10 @@ class CardRecord(_Strict):
             raise ValueError("points_program is required for a points card")
         if self.reward_type == "cash_back" and self.points_program is not None:
             raise ValueError("points_program is only allowed on a points card")
-        if (
-            self.reward_type == "cash_back"
-            and self.signup_bonus is not None
-            and self.signup_bonus.unit == "points"
+        if self.reward_type == "cash_back" and any(
+            bonus.unit == "points" for bonus in self.signup_bonuses
         ):
-            raise ValueError("signup_bonus in points is only allowed on a points card")
+            raise ValueError("signup_bonuses in points are only allowed on a points card")
 
         # Rule 10 (part 1): verified on or after every source was retrieved.
         for source in self.sources:

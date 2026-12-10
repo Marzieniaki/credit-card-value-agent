@@ -11,10 +11,12 @@
       "retrieved": "2026-12-01"
     }
   ],
-  "annual_fee": {
-    "primary": 120,
+  "card_fee": {
+    "amount": 120,
+    "period": "annual",
     "additional_card": 30,
-    "first_year_waived": false
+    "first_year_waived": false,
+    "waivers": []
   },
   "earn_rules": [
     {
@@ -42,6 +44,9 @@
       "rate_after_cap": null
     }
   ],
+  "shared_caps": [],
+  "chosen_categories": [],
+  "intro_rates": [],
   "points_program": {
     "name": "Maple Points (fictional)",
     "cents_per_point": {
@@ -51,13 +56,16 @@
     },
     "valuation_basis": "low = statement credit; mid = travel booked through the issuer; high = best partner transfers"
   },
-  "signup_bonus": {
-    "amount": 20000,
-    "unit": "points",
-    "min_spend": 3000,
-    "window_months": 3,
-    "offer_ends": null
-  },
+  "signup_bonuses": [
+    {
+      "amount": 20000,
+      "unit": "points",
+      "min_spend": 3000,
+      "window_months": 3,
+      "frequency": "once",
+      "offer_ends": null
+    }
+  ],
   "perks": [
     {
       "id": "lounge_passes",

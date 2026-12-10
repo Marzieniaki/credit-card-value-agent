@@ -1,4 +1,4 @@
-"""Tests for card records: schema, the 10 validation rules in docs/DATA.md, and freshness.
+"""Tests for card records: schema, the 15 validation rules in docs/DATA.md, and freshness.
 
 Each invalid case starts from the valid fictional sample card and breaks exactly one rule.
 """
@@ -32,8 +32,8 @@ def cash_back_version(card: dict) -> dict:
         rule["rate_unit"] = "percent"
     card["earn_rules"][0]["rate"] = 4  # 4 % on groceries, still under the 10 % limit
     del card["points_program"]
-    card["signup_bonus"]["unit"] = "dollars"
-    card["signup_bonus"]["amount"] = 100
+    card["signup_bonuses"][0]["unit"] = "dollars"
+    card["signup_bonuses"][0]["amount"] = 100
     return card
 
 
@@ -58,7 +58,8 @@ def assert_rejected(tmp_path: Path, card: dict, expected_text: str, filename: st
 def test_sample_card_loads_with_exact_values():
     card = load_card(FIXTURES / f"{SAMPLE_ID}.json", today=TODAY)
     assert card.id == SAMPLE_ID
-    assert card.annual_fee.primary == 120
+    assert card.card_fee.amount == 120
+    assert card.card_fee.period == "annual"
     assert card.points_program.cents_per_point.mid == 1
     assert card.earn_rules[0].cap.amount == 1000
     assert card.fees.purchase_apr == Decimal("20.99")
@@ -76,18 +77,18 @@ def test_cash_back_card_loads(tmp_path, sample):
 
 
 def test_card_with_no_signup_bonus_and_no_perks_loads(tmp_path, sample):
-    sample["signup_bonus"] = None
+    sample["signup_bonuses"] = []
     sample["perks"] = []
     card = load_card(write_card(tmp_path, sample), today=TODAY)
-    assert card.signup_bonus is None
+    assert card.signup_bonuses == []
 
 
 # --- Rule 1: required fields, types, no unknown fields -----------------------------------
 
 
 def test_rule1_missing_required_field_is_rejected(tmp_path, sample):
-    del sample["annual_fee"]
-    assert_rejected(tmp_path, sample, "annual_fee")
+    del sample["card_fee"]
+    assert_rejected(tmp_path, sample, "card_fee")
 
 
 def test_rule1_unknown_field_is_rejected(tmp_path, sample):
@@ -96,8 +97,8 @@ def test_rule1_unknown_field_is_rejected(tmp_path, sample):
 
 
 def test_rule1_wrong_type_is_rejected(tmp_path, sample):
-    sample["annual_fee"]["primary"] = "one hundred twenty"
-    assert_rejected(tmp_path, sample, "primary")
+    sample["card_fee"]["amount"] = "one hundred twenty"
+    assert_rejected(tmp_path, sample, "card_fee.amount")
 
 
 def test_rule1_invalid_json_is_rejected(tmp_path):
@@ -195,8 +196,8 @@ def test_rule5_negative_rate_is_rejected(tmp_path, sample):
         ("fees", "fx_fee_percent", 5.01),
         ("fees", "purchase_apr", 41),
         ("fees", "cash_advance_apr", -1),
-        ("annual_fee", "primary", 2001),
-        ("annual_fee", "additional_card", -5),
+        ("card_fee", "amount", 2001),
+        ("card_fee", "additional_card", -5),
     ],
 )
 def test_rule5_out_of_range_fee_or_rate_is_rejected(tmp_path, sample, section, field, bad_value):
@@ -207,7 +208,7 @@ def test_rule5_out_of_range_fee_or_rate_is_rejected(tmp_path, sample, section, f
 def test_rule5_limits_themselves_are_allowed(tmp_path, sample):
     sample["fees"]["fx_fee_percent"] = 5
     sample["fees"]["purchase_apr"] = 40
-    sample["annual_fee"]["primary"] = 2000
+    sample["card_fee"]["amount"] = 2000
     sample["earn_rules"][1]["rate"] = 20
     load_card(write_card(tmp_path, sample), today=TODAY)
 
@@ -269,8 +270,8 @@ def test_rule8_cash_back_card_with_points_program_is_rejected(tmp_path, sample):
 
 def test_rule8_points_bonus_on_cash_back_card_is_rejected(tmp_path, sample):
     card = cash_back_version(sample)
-    card["signup_bonus"]["unit"] = "points"
-    assert_rejected(tmp_path, card, "signup_bonus")
+    card["signup_bonuses"][0]["unit"] = "points"
+    assert_rejected(tmp_path, card, "signup_bonuses")
 
 
 # --- Rule 9: https sources ----------------------------------------------------------------
@@ -297,6 +298,300 @@ def test_rule10_last_verified_in_the_future_is_rejected(tmp_path, sample):
 def test_rule10_last_verified_before_a_source_was_retrieved_is_rejected(tmp_path, sample):
     sample["sources"][0]["retrieved"] = "2026-12-02"
     assert_rejected(tmp_path, sample, "retrieved")
+
+
+# --- Rule 11: card fee period and waivers ---------------------------------------------------
+
+
+def monthly_fee_version(card: dict) -> dict:
+    """$20 a month, waived in full for clients who meet an asset condition."""
+    card = copy.deepcopy(card)
+    card["card_fee"] = {
+        "amount": 20,
+        "period": "monthly",
+        "additional_card": 0,
+        "first_year_waived": False,
+        "waivers": [
+            {
+                "id": "assets",
+                "condition": "At least $100,000 in assets with the bank",
+                "waived_amount": 20,
+            },
+            {
+                "id": "pay_deposit",
+                "condition": "Pay of $4,000 or more deposited each month",
+                "waived_amount": 20,
+            },
+        ],
+    }
+    return card
+
+
+def test_rule11_monthly_fee_with_waivers_loads(tmp_path, sample):
+    card = load_card(write_card(tmp_path, monthly_fee_version(sample)), today=TODAY)
+    assert card.card_fee.period == "monthly"
+    assert [w.id for w in card.card_fee.waivers] == ["assets", "pay_deposit"]
+
+
+def test_rule11_unknown_fee_period_is_rejected(tmp_path, sample):
+    sample["card_fee"]["period"] = "weekly"
+    assert_rejected(tmp_path, sample, "period")
+
+
+def test_rule11_monthly_fee_above_2000_a_year_is_rejected(tmp_path, sample):
+    card = monthly_fee_version(sample)
+    card["card_fee"]["amount"] = 167  # 167 × 12 = 2,004
+    card["card_fee"]["waivers"] = []
+    assert_rejected(tmp_path, card, "2000")
+
+
+def test_rule11_waiver_larger_than_fee_is_rejected(tmp_path, sample):
+    card = monthly_fee_version(sample)
+    card["card_fee"]["waivers"][0]["waived_amount"] = 25
+    assert_rejected(tmp_path, card, "waived_amount")
+
+
+def test_rule11_duplicate_waiver_ids_are_rejected(tmp_path, sample):
+    card = monthly_fee_version(sample)
+    card["card_fee"]["waivers"][1]["id"] = "assets"
+    assert_rejected(tmp_path, card, "waiver id")
+
+
+# --- Rule 12: sign-up bonus parts -----------------------------------------------------------
+
+
+def test_rule12_multi_part_bonus_loads(tmp_path, sample):
+    """Like a 15,000-point first-purchase bonus plus 30,000 after $3,000 in 4 months."""
+    sample["signup_bonuses"] = [
+        {
+            "amount": 15000,
+            "unit": "points",
+            "min_spend": 0,
+            "window_months": 3,
+            "frequency": "once",
+            "offer_ends": None,
+        },
+        {
+            "amount": 30000,
+            "unit": "points",
+            "min_spend": 3000,
+            "window_months": 4,
+            "frequency": "once",
+            "offer_ends": "2027-03-01",
+        },
+    ]
+    card = load_card(write_card(tmp_path, sample), today=TODAY)
+    assert [b.amount for b in card.signup_bonuses] == [15000, 30000]
+
+
+def test_rule12_monthly_bonus_loads(tmp_path, sample):
+    """Like 2,500 points in each of the first 12 months with $1,000 of spending."""
+    sample["signup_bonuses"] = [
+        {
+            "amount": 2500,
+            "unit": "points",
+            "min_spend": 1000,
+            "window_months": 12,
+            "frequency": "each_month",
+            "offer_ends": None,
+        },
+    ]
+    card = load_card(write_card(tmp_path, sample), today=TODAY)
+    assert card.signup_bonuses[0].frequency == "each_month"
+
+
+def test_rule12_unknown_bonus_frequency_is_rejected(tmp_path, sample):
+    sample["signup_bonuses"][0]["frequency"] = "yearly"
+    assert_rejected(tmp_path, sample, "frequency")
+
+
+def test_rule12_zero_bonus_amount_is_rejected(tmp_path, sample):
+    sample["signup_bonuses"][0]["amount"] = 0
+    assert_rejected(tmp_path, sample, "amount")
+
+
+# --- Rule 13: introductory rates ------------------------------------------------------------
+
+
+def intro_rate_version(card: dict) -> dict:
+    """A cash-back card with 5 % on all purchases for the first 5 weeks."""
+    card = cash_back_version(card)
+    card["intro_rates"] = [
+        {
+            "categories": "all",
+            "rate": 5,
+            "rate_unit": "percent",
+            "duration": {"value": 5, "unit": "weeks"},
+            "spend_cap": None,
+            "offer_ends": None,
+        },
+    ]
+    return card
+
+
+def test_rule13_intro_rate_on_all_purchases_loads(tmp_path, sample):
+    card = load_card(write_card(tmp_path, intro_rate_version(sample)), today=TODAY)
+    assert card.intro_rates[0].categories == "all"
+    assert card.intro_rates[0].duration.unit == "weeks"
+
+
+def test_rule13_intro_rate_on_listed_categories_with_cap_loads(tmp_path, sample):
+    card = intro_rate_version(sample)
+    card["intro_rates"][0].update(
+        {
+            "categories": ["grocery", "dining"],
+            "rate": 10,
+            "spend_cap": 2000,
+            "duration": {"value": 3, "unit": "months"},
+        }
+    )
+    loaded = load_card(write_card(tmp_path, card), today=TODAY)
+    assert loaded.intro_rates[0].categories == ["grocery", "dining"]
+
+
+def test_rule13_intro_rate_unit_must_match_reward_type(tmp_path, sample):
+    card = intro_rate_version(sample)
+    card["intro_rates"][0]["rate_unit"] = "points_per_dollar"
+    assert_rejected(tmp_path, card, "rate_unit")
+
+
+def test_rule13_intro_rate_above_limit_is_rejected(tmp_path, sample):
+    card = intro_rate_version(sample)
+    card["intro_rates"][0]["rate"] = 11
+    assert_rejected(tmp_path, card, "limit")
+
+
+@pytest.mark.parametrize("categories", [[], ["grocery", "grocery"]])
+def test_rule13_empty_or_repeated_intro_categories_are_rejected(tmp_path, sample, categories):
+    card = intro_rate_version(sample)
+    card["intro_rates"][0]["categories"] = categories
+    assert_rejected(tmp_path, card, "categories")
+
+
+def test_rule13_zero_intro_duration_is_rejected(tmp_path, sample):
+    card = intro_rate_version(sample)
+    card["intro_rates"][0]["duration"]["value"] = 0
+    assert_rejected(tmp_path, card, "duration")
+
+
+# --- Rule 14: caps shared by several categories ---------------------------------------------
+
+
+def shared_cap_version(card: dict) -> dict:
+    """Grocery and dining share one $25,000-a-year cap at their higher rates."""
+    card = copy.deepcopy(card)
+    card["earn_rules"][0]["cap"] = None
+    card["earn_rules"][0]["rate_after_cap"] = None
+    card["shared_caps"] = [
+        {
+            "categories": ["grocery", "dining"],
+            "amount": 25000,
+            "period": "annual",
+            "rate_after_cap": 1,
+        },
+    ]
+    return card
+
+
+def test_rule14_shared_cap_loads(tmp_path, sample):
+    card = load_card(write_card(tmp_path, shared_cap_version(sample)), today=TODAY)
+    assert card.shared_caps[0].categories == ["grocery", "dining"]
+
+
+def test_rule14_shared_cap_category_needs_an_earn_rule(tmp_path, sample):
+    card = shared_cap_version(sample)
+    card["shared_caps"][0]["categories"] = ["grocery", "gas"]
+    assert_rejected(tmp_path, card, "gas")
+
+
+def test_rule14_category_with_its_own_cap_cannot_share_a_cap(tmp_path, sample):
+    card = shared_cap_version(sample)
+    card["earn_rules"][0]["cap"] = {"amount": 1000, "period": "monthly"}
+    card["earn_rules"][0]["rate_after_cap"] = 1
+    assert_rejected(tmp_path, card, "own cap")
+
+
+def test_rule14_category_in_two_shared_caps_is_rejected(tmp_path, sample):
+    card = shared_cap_version(sample)
+    card["shared_caps"].append(
+        {
+            "categories": ["dining", "everything_else"],
+            "amount": 5000,
+            "period": "annual",
+            "rate_after_cap": 1,
+        }
+    )
+    assert_rejected(tmp_path, card, "more than one shared cap")
+
+
+def test_rule14_shared_cap_needs_two_categories(tmp_path, sample):
+    card = shared_cap_version(sample)
+    card["shared_caps"][0]["categories"] = ["grocery"]
+    assert_rejected(tmp_path, card, "categories")
+
+
+def test_rule14_shared_cap_rate_after_cap_is_range_checked(tmp_path, sample):
+    card = shared_cap_version(sample)
+    card["shared_caps"][0]["rate_after_cap"] = 21
+    assert_rejected(tmp_path, card, "limit")
+
+
+# --- Rule 15: categories the cardholder chooses ---------------------------------------------
+
+
+def chosen_categories_version(card: dict) -> dict:
+    """A cash-back card: 2 % on 2 categories the cardholder picks from a list."""
+    card = cash_back_version(card)
+    card["earn_rules"] = [r for r in card["earn_rules"] if r["category"] == "everything_else"]
+    card["earn_rules"][0]["rate"] = 0.5
+    card["chosen_categories"] = [
+        {
+            "choose": 2,
+            "options": ["grocery", "dining", "gas", "recurring_bills"],
+            "rate": 2,
+            "rate_unit": "percent",
+            "cap": None,
+            "rate_after_cap": None,
+        },
+    ]
+    return card
+
+
+def test_rule15_chosen_categories_load(tmp_path, sample):
+    card = load_card(write_card(tmp_path, chosen_categories_version(sample)), today=TODAY)
+    assert card.chosen_categories[0].choose == 2
+
+
+def test_rule15_choose_more_than_the_options_is_rejected(tmp_path, sample):
+    card = chosen_categories_version(sample)
+    card["chosen_categories"][0]["choose"] = 5
+    assert_rejected(tmp_path, card, "choose")
+
+
+def test_rule15_choose_zero_is_rejected(tmp_path, sample):
+    card = chosen_categories_version(sample)
+    card["chosen_categories"][0]["choose"] = 0
+    assert_rejected(tmp_path, card, "choose")
+
+
+def test_rule15_everything_else_cannot_be_an_option(tmp_path, sample):
+    card = chosen_categories_version(sample)
+    card["chosen_categories"][0]["options"].append("everything_else")
+    assert_rejected(tmp_path, card, "everything_else")
+
+
+def test_rule15_option_with_a_fixed_earn_rule_is_rejected(tmp_path, sample):
+    card = chosen_categories_version(sample)
+    card["earn_rules"].append(
+        {"category": "gas", "rate": 1, "rate_unit": "percent", "cap": None, "rate_after_cap": None}
+    )
+    assert_rejected(tmp_path, card, "gas")
+
+
+def test_rule15_chosen_rate_unit_must_match_reward_type(tmp_path, sample):
+    card = chosen_categories_version(sample)
+    card["chosen_categories"][0]["rate_unit"] = "points_per_dollar"
+    assert_rejected(tmp_path, card, "rate_unit")
 
 
 # --- Freshness (last-verified policy) -----------------------------------------------------
