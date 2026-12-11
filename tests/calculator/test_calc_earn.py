@@ -98,3 +98,68 @@ def test_cap_bend_points_monthly_and_annual(make_card):
     assert cap_bend_points(card, mix) == [Decimal(2000)]
     annual = make_card(earn_rules=[rule("grocery", 5, (6000, "annual"), 1), *ONE_PERCENT])
     assert cap_bend_points(annual, monthly(grocery=1)) == [Decimal(500)]
+
+
+def shared_cap_card(make_card, amount, period):
+    return make_card(
+        earn_rules=[rule("grocery", 3), rule("gas", 2), *ONE_PERCENT],
+        shared_caps=[
+            {
+                "categories": ["grocery", "gas"],
+                "amount": amount,
+                "period": period,
+                "rate_after_cap": 1,
+            }
+        ],
+    )
+
+
+def test_shared_annual_cap_split_by_share(make_card):
+    card = shared_cap_card(make_card, 12000, "annual")
+    lines = units(annual_earn(card, monthly(grocery=1000, gas=500)))
+    assert lines["grocery"] == Decimal("280")
+    assert lines["gas"] == Decimal("100")
+
+
+def test_shared_cap_not_reached(make_card):
+    card = shared_cap_card(make_card, 12000, "annual")
+    lines = units(annual_earn(card, monthly(grocery=500, gas=250)))
+    assert lines["grocery"] == Decimal("180")
+    assert lines["gas"] == Decimal("60")
+
+
+def test_shared_monthly_cap(make_card):
+    card = shared_cap_card(make_card, 1000, "monthly")
+    lines = units(annual_earn(card, monthly(grocery=600, gas=600)))
+    assert lines["grocery"] == Decimal("192")
+    assert lines["gas"] == Decimal("132")
+
+
+def chosen_card(make_card):
+    choice = {
+        "rate": 3,
+        "rate_unit": "percent",
+        "cap": None,
+        "rate_after_cap": None,
+        "choose": 1,
+        "options": ["dining", "travel"],
+    }
+    return make_card(chosen_categories=[choice])
+
+
+def test_chosen_category_picks_best(make_card):
+    card = chosen_card(make_card)
+    spend_ = monthly(dining=200, travel=100)
+    lines = annual_earn(card, spend_)
+    assert units(lines) == {"everything_else": Decimal("12"), "chosen:dining": Decimal("72")}
+    assert normal_rate(card, "dining", spend_) == Decimal("0.03")
+
+
+def test_chosen_category_tie_takes_first_option(make_card):
+    lines = annual_earn(chosen_card(make_card), {})
+    assert units(lines) == {"everything_else": Decimal("0"), "chosen:dining": Decimal("0")}
+
+
+def test_cap_bend_points_include_shared_cap(make_card):
+    card = shared_cap_card(make_card, 12000, "annual")
+    assert Decimal(1000) in cap_bend_points(card, monthly(grocery="0.5", gas="0.5"))
