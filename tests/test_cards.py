@@ -629,3 +629,17 @@ def test_freshness_boundaries(days_old, expected):
     card = load_card(FIXTURES / f"{SAMPLE_ID}.json", today=TODAY)  # verified 2026-12-01
     today = date.fromordinal(card.last_verified.toordinal() + days_old)
     assert freshness(card, today) == expected
+
+
+# --- Real card data ---------------------------------------------------------------------------
+
+REAL_CARDS = Path(__file__).parent.parent / "data" / "cards"
+
+
+def test_real_card_files_all_load():
+    """Every file in data/cards passes every rule, so a bad edit fails CI.
+
+    Freshness is not checked here: it depends on today's date, and the app reports it instead.
+    """
+    cards = load_all_cards(REAL_CARDS, today=date.today())
+    assert len(cards) == 5
