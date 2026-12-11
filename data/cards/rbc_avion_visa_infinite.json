@@ -1,0 +1,113 @@
+{
+  "id": "rbc_avion_visa_infinite",
+  "name": "RBC Avion Visa Infinite",
+  "issuer": "RBC Royal Bank",
+  "network": "visa",
+  "reward_type": "points",
+  "last_verified": "2026-12-11",
+  "sources": [
+    {
+      "url": "https://www.rbcroyalbank.com/credit-cards/travel/rbc-avion-visa-infinite.html",
+      "retrieved": "2026-12-11"
+    },
+    {
+      "url": "https://www.rbcroyalbank.com/credit-cards/_assets-custom/js/cardData/travel/rbc-avion-visa-infinite.json",
+      "retrieved": "2026-12-11"
+    },
+    {
+      "url": "https://www.rbcroyalbank.com/credit-cards/travel/rbc-visa-infinite-avion/rbc-visa-infinite-avion-co-application.pdf",
+      "retrieved": "2026-12-11"
+    }
+  ],
+  "card_fee": {
+    "amount": 120,
+    "period": "annual",
+    "additional_card": 50,
+    "first_year_waived": false,
+    "waivers": []
+  },
+  "earn_rules": [
+    {
+      "category": "travel",
+      "rate": 1.25,
+      "rate_unit": "points_per_dollar",
+      "cap": null,
+      "rate_after_cap": null
+    },
+    {
+      "category": "everything_else",
+      "rate": 1,
+      "rate_unit": "points_per_dollar",
+      "cap": null,
+      "rate_after_cap": null
+    }
+  ],
+  "shared_caps": [],
+  "chosen_categories": [],
+  "intro_rates": [],
+  "points_program": {
+    "name": "Avion Rewards",
+    "cents_per_point": {
+      "low": 0.5,
+      "mid": 1.0,
+      "high": 2.33
+    },
+    "valuation_basis": "Assumptions. high = RBC's Air Travel Redemption Schedule, where round trips within or to an adjacent province or state start at 15,000 points for a maximum ticket price of $350 (about 2.33 cents); mid = RBC Travel Rewards at 100 points per $1 (1 cent); low = 0.5 cents for other uses such as paying the card balance, whose rate RBC does not state on the page."
+  },
+  "signup_bonuses": [
+    {
+      "amount": 35000,
+      "unit": "points",
+      "min_spend": 0,
+      "window_months": 1,
+      "frequency": "once",
+      "offer_ends": "2027-02-24"
+    },
+    {
+      "amount": 20000,
+      "unit": "points",
+      "min_spend": 5000,
+      "window_months": 6,
+      "frequency": "once",
+      "offer_ends": "2027-02-24"
+    }
+  ],
+  "perks": [
+    {
+      "id": "dashpass",
+      "name": "Complimentary DashPass",
+      "description": "DashPass subscription with $0 delivery fees on eligible DoorDash orders for 12 months, after adding the card to DoorDash.",
+      "value_if_used": {
+        "low": 0,
+        "high": 120
+      },
+      "requires_user_confirmation": true
+    },
+    {
+      "id": "petro_canada_savings",
+      "name": "Petro-Canada fuel savings",
+      "description": "With the card linked: save 3 cents a litre on fuel and earn 20% more Petro-Points and Avion points at Petro-Canada.",
+      "value_if_used": {
+        "low": 0,
+        "high": 45
+      },
+      "requires_user_confirmation": true
+    },
+    {
+      "id": "insurance",
+      "name": "Travel and protection insurance",
+      "description": "Out of province/country emergency medical (unlimited maximum; 15 days under 65, 3 days at 65+), travel accident, trip cancellation and interruption, delayed baggage and flight delay, hotel burglary, auto rental collision/loss damage waiver, mobile device, and purchase security and extended warranty insurance.",
+      "value_if_used": {
+        "low": 0,
+        "high": 0
+      },
+      "requires_user_confirmation": false
+    }
+  ],
+  "fees": {
+    "fx_fee_percent": 2.5,
+    "purchase_apr": 20.99,
+    "cash_advance_apr": 22.99
+  },
+  "notes": "Requires a minimum personal income of $60,000 or household income of $100,000. Travel purchases earn 1.25 points per dollar at merchants classified as travel (airlines, hotels, tour operators, cruise lines, travel agencies, car rentals); everything else earns 1 point. Points can be redeemed for flights on the Air Travel Redemption Schedule, RBC Travel Rewards (100 points per $1), conversion to British Airways Avios, American Airlines AAdvantage, WestJet or Cathay Pacific Asia Miles, the card balance, merchandise and gift cards. Points do not expire while the account is open. Welcome offer for new applications from November 26, 2026 to February 24, 2027: 35,000 points on approval (credited within 60 days; we use a 1-month window and no spending requirement) plus 20,000 points with $5,000 of purchases in the first 6 months; not for existing RBC cardholders who switch cards. No airport lounge access (that is on the Avion Visa Infinite Privilege). Cash advance rate is 21.99% in Quebec. Foreign-currency purchases are converted at 2.5% over RBC's benchmark rate (Information Box current as of November 5, 2025; its rates and fees match the product page on the retrieval date). Perk values are our assumptions: DashPass about $10 a month for 12 months; fuel savings up to 1,500 litres a year at 3 cents; insurance is not given a dollar value."
+}

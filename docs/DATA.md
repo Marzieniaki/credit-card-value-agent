@@ -15,21 +15,34 @@ All money is in **Canadian dollars (CAD)**. All rates are **per year** unless th
 | `reward_type` | `"cash_back"` or `"points"` | yes | How rewards are paid |
 | `last_verified` | date, `YYYY-MM-DD` | yes | Date a person last checked every field against the sources |
 | `sources` | list of `{url, retrieved}` | yes, at least 1 | Public issuer pages used; `retrieved` is a date |
-| `annual_fee` | object | yes | See below |
+| `card_fee` | object | yes | See below |
 | `earn_rules` | list of objects | yes, at least 1 | See below; must include exactly one `"everything_else"` rule |
+| `shared_caps` | list of objects | yes (may be empty) | Caps shared by several categories. See below |
+| `chosen_categories` | list of objects | yes (may be empty) | Rates on categories the cardholder picks. See below |
+| `intro_rates` | list of objects | yes (may be empty) | Higher rates for a limited time. See below |
 | `points_program` | object | only if `reward_type` is `"points"` | See below |
-| `signup_bonus` | object or `null` | yes | See below |
+| `signup_bonuses` | list of objects | yes (may be empty) | Parts of the welcome offer. See below |
 | `perks` | list of objects | yes (may be empty) | See below |
 | `fees` | object | yes | Foreign transaction fee and interest rates |
 | `notes` | string | no | Plain-language caveats copied or summarized from the terms |
 
-### `annual_fee`
+### `card_fee`
 
 | Field | Type | Meaning |
 |---|---|---|
-| `primary` | number ≥ 0 | Yearly fee for the main cardholder |
-| `additional_card` | number ≥ 0 | Yearly fee per extra cardholder |
+| `amount` | number ≥ 0 | Fee for the main cardholder, charged once per `period` |
+| `period` | `"annual"` or `"monthly"` | How often the fee is charged |
+| `additional_card` | number ≥ 0 | Fee per extra cardholder, charged once per `period` |
 | `first_year_waived` | boolean | `true` if the fee is waived in year 1 |
+| `waivers` | list of objects (may be empty) | Conditions that remove some or all of the fee. See below |
+
+**`waivers[]`.** A waiver depends on the user, for example "at least $100,000 in assets with the bank" or "you hold the bank's premium chequing account". The agent asks the user whether they meet it.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | string | Unique within the card |
+| `condition` | string | The condition, in plain language, as the terms state it |
+| `waived_amount` | number > 0 | How much of the fee is removed, per `period`; at most `amount` (equal to `amount` for a full waiver) |
 
 ### `earn_rules[]`
 
@@ -43,6 +56,46 @@ All money is in **Canadian dollars (CAD)**. All rates are **per year** unless th
 
 **Allowed categories:** `grocery`, `dining`, `gas`, `transit`, `travel`, `recurring_bills`, `drugstore`, `entertainment`, `streaming`, `foreign_currency`, `everything_else`.
 
+### `shared_caps[]`
+
+One spending limit that several categories count toward together. For example, "5 % on groceries and bills, on up to $25,000 of combined spending a year".
+
+| Field | Type | Meaning |
+|---|---|---|
+| `categories` | list of 2 or more categories | Categories that share the cap; each must have an earn rule with `cap: null` |
+| `amount` | number > 0 | Combined spending limit |
+| `period` | `"monthly"` or `"annual"` | Period of the limit |
+| `rate_after_cap` | number | Rate on these categories once the combined limit is reached |
+
+### `chosen_categories[]`
+
+A rate on categories the cardholder picks from a list. For example, "2 % on 2 categories you choose".
+
+| Field | Type | Meaning |
+|---|---|---|
+| `choose` | integer > 0 | How many categories the cardholder picks |
+| `options` | list of categories | The categories they can pick from; not `everything_else`, and none with its own earn rule |
+| `rate` | number | Rate on each chosen category |
+| `rate_unit` | `"points_per_dollar"` or `"percent"` | Must match `reward_type` |
+| `cap` | object or `null` | Spending limit on each chosen category, as in `earn_rules` |
+| `rate_after_cap` | number or `null` | Rate once the cap is reached; required when `cap` is set |
+
+The calculator picks the options that earn the user the most, given their spending.
+
+### `intro_rates[]`
+
+A higher rate for a limited time after the account opens. For example, "5 % on everything for your first 5 weeks", or "5 % extra on your first $2,000 of spending in 6 months". It counts only in **year 1**.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `categories` | `"all"` or a list of categories | Purchases the intro rate applies to |
+| `rate` | number | The intro rate; see `stacking` |
+| `rate_unit` | `"points_per_dollar"` or `"percent"` | Must match `reward_type` |
+| `stacking` | `"replaces"` or `"adds"` | `"replaces"`: `rate` is the whole rate, replacing the normal one. `"adds"`: `rate` is paid on top of the normal rate (offers worded "extra" or "additional") |
+| `duration` | `{ "value": integer > 0, "unit": "weeks" \| "months" }` | How long the intro rate lasts, as the terms state it |
+| `spend_cap` | number > 0 or `null` | Total spending that earns the intro rate, if limited |
+| `offer_ends` | date or `null` | Last day to apply for the offer, if published |
+
 ### `points_program` (points cards only)
 
 | Field | Type | Meaning |
@@ -51,17 +104,20 @@ All money is in **Canadian dollars (CAD)**. All rates are **per year** unless th
 | `cents_per_point` | `{low, mid, high}` | Our assumed value of one point, in cents. This is an **assumption**, not a card term |
 | `valuation_basis` | string | How the three values were chosen (for example, "low = statement credit; high = transfer to airline partners") |
 
-### `signup_bonus`
+### `signup_bonuses[]`
+
+A welcome offer can have several parts, each with its own condition. For example, "15,000 points on your first purchase, plus 30,000 points when you spend $3,000 in 4 months" is two parts.
 
 | Field | Type | Meaning |
 |---|---|---|
 | `amount` | number > 0 | Bonus size, in points or dollars |
 | `unit` | `"points"` or `"dollars"` | Unit of `amount` |
-| `min_spend` | number ≥ 0 | Spending needed to earn the bonus |
-| `window_months` | integer > 0 | Months allowed to reach `min_spend` |
-| `offer_ends` | date or `null` | End date of the offer, if published |
+| `min_spend` | number ≥ 0 | Spending needed to earn this part; `0` means any purchase |
+| `window_months` | integer > 0 | Months allowed to reach `min_spend`; for `"each_month"`, the number of months the offer runs |
+| `frequency` | `"once"` or `"each_month"` | `"once"`: paid once when `min_spend` is reached. `"each_month"`: paid for every month in which spending reaches `min_spend` |
+| `offer_ends` | date or `null` | Last day to apply for the offer, if published |
 
-The bonus counts only in **year 1**.
+Each part is earned separately, and all of them count only in **year 1**.
 
 ### `perks[]`
 
@@ -89,12 +145,17 @@ Code checks every record when it loads (in tests and at app start). A record tha
 2. `id` matches the file name and is unique across all cards.
 3. `earn_rules` uses only the allowed categories, each category at most once, and exactly one `everything_else` rule.
 4. `rate_unit` matches `reward_type`: `points_per_dollar` for points cards, `percent` for cash-back cards.
-5. Range checks: points rates 0–20 per dollar; cash-back rates 0–10 %; `fx_fee_percent` 0–5; APRs 0–40; fees 0–2,000.
+5. Range checks: points rates 0–20 per dollar; cash-back rates 0–10 % (this includes chosen-category rates and every `rate_after_cap`); intro rates may go to twice these limits (40 points per dollar, 20 %), because real welcome offers such as "15 % extra" exceed the normal ones; `fx_fee_percent` 0–5; APRs 0–40; fees 0–2,000 **a year** (a monthly fee times 12).
 6. `cap.amount` > 0 and `rate_after_cap` is set when there is a cap.
 7. `low ≤ mid ≤ high` for `cents_per_point`; `low ≤ high` for every perk value; all values ≥ 0.
-8. `points_program` is present only for points cards; `signup_bonus.unit` is `"points"` only for points cards.
+8. `points_program` is present only for points cards; a `signup_bonuses[].unit` of `"points"` is allowed only on points cards.
 9. Every `sources[].url` uses `https://`.
 10. `last_verified` is not in the future, and is on or after every `sources[].retrieved` date.
+11. Card fee: `period` is `"annual"` or `"monthly"`; waiver ids are unique; each `waived_amount` is at most the fee `amount`.
+12. Sign-up bonuses: each part has `amount` > 0, `window_months` > 0 and a `frequency` of `"once"` or `"each_month"`.
+13. Intro rates: `rate_unit` matches `reward_type`; `stacking` is `"replaces"` or `"adds"`; `categories` is `"all"` or a non-empty list with no repeats; `duration.value` > 0.
+14. Shared caps: at least 2 categories, no repeats; each has an earn rule with no cap of its own; a category is in at most one shared cap.
+15. Chosen categories: `1 ≤ choose ≤` the number of `options`; options have no repeats, exclude `everything_else` and have no fixed earn rule; `rate_unit` matches `reward_type`.
 
 ## Last-verified policy
 
@@ -123,7 +184,8 @@ This card **does not exist**. It shows the format and is used in tests only. It 
   "sources": [
     { "url": "https://example.com/maple-rewards-terms", "retrieved": "2026-12-01" }
   ],
-  "annual_fee": { "primary": 120, "additional_card": 30, "first_year_waived": false },
+  "card_fee": { "amount": 120, "period": "annual", "additional_card": 30,
+                "first_year_waived": false, "waivers": [] },
   "earn_rules": [
     { "category": "grocery", "rate": 4, "rate_unit": "points_per_dollar",
       "cap": { "amount": 1000, "period": "monthly" }, "rate_after_cap": 1 },
@@ -132,15 +194,18 @@ This card **does not exist**. It shows the format and is used in tests only. It 
     { "category": "everything_else", "rate": 1, "rate_unit": "points_per_dollar",
       "cap": null, "rate_after_cap": null }
   ],
+  "shared_caps": [],
+  "chosen_categories": [],
+  "intro_rates": [],
   "points_program": {
     "name": "Maple Points (fictional)",
     "cents_per_point": { "low": 0.5, "mid": 1.0, "high": 1.5 },
     "valuation_basis": "low = statement credit; mid = travel booked through the issuer; high = best partner transfers"
   },
-  "signup_bonus": {
-    "amount": 20000, "unit": "points",
-    "min_spend": 3000, "window_months": 3, "offer_ends": null
-  },
+  "signup_bonuses": [
+    { "amount": 20000, "unit": "points", "min_spend": 3000, "window_months": 3,
+      "frequency": "once", "offer_ends": null }
+  ],
   "perks": [
     { "id": "lounge_passes", "name": "Two airport lounge passes per year",
       "description": "Two single-use lounge visits each card year.",

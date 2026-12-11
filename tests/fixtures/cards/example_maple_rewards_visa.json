@@ -1,0 +1,87 @@
+{
+  "id": "example_maple_rewards_visa",
+  "name": "Example Maple Rewards Visa (FICTIONAL)",
+  "issuer": "Example Bank of Canada (fictional)",
+  "network": "visa",
+  "reward_type": "points",
+  "last_verified": "2026-12-01",
+  "sources": [
+    {
+      "url": "https://example.com/maple-rewards-terms",
+      "retrieved": "2026-12-01"
+    }
+  ],
+  "card_fee": {
+    "amount": 120,
+    "period": "annual",
+    "additional_card": 30,
+    "first_year_waived": false,
+    "waivers": []
+  },
+  "earn_rules": [
+    {
+      "category": "grocery",
+      "rate": 4,
+      "rate_unit": "points_per_dollar",
+      "cap": {
+        "amount": 1000,
+        "period": "monthly"
+      },
+      "rate_after_cap": 1
+    },
+    {
+      "category": "dining",
+      "rate": 3,
+      "rate_unit": "points_per_dollar",
+      "cap": null,
+      "rate_after_cap": null
+    },
+    {
+      "category": "everything_else",
+      "rate": 1,
+      "rate_unit": "points_per_dollar",
+      "cap": null,
+      "rate_after_cap": null
+    }
+  ],
+  "shared_caps": [],
+  "chosen_categories": [],
+  "intro_rates": [],
+  "points_program": {
+    "name": "Maple Points (fictional)",
+    "cents_per_point": {
+      "low": 0.5,
+      "mid": 1.0,
+      "high": 1.5
+    },
+    "valuation_basis": "low = statement credit; mid = travel booked through the issuer; high = best partner transfers"
+  },
+  "signup_bonuses": [
+    {
+      "amount": 20000,
+      "unit": "points",
+      "min_spend": 3000,
+      "window_months": 3,
+      "frequency": "once",
+      "offer_ends": null
+    }
+  ],
+  "perks": [
+    {
+      "id": "lounge_passes",
+      "name": "Two airport lounge passes per year",
+      "description": "Two single-use lounge visits each card year.",
+      "value_if_used": {
+        "low": 0,
+        "high": 80
+      },
+      "requires_user_confirmation": true
+    }
+  ],
+  "fees": {
+    "fx_fee_percent": 2.5,
+    "purchase_apr": 20.99,
+    "cash_advance_apr": 22.99
+  },
+  "notes": "Fictional card for documentation and tests."
+}
