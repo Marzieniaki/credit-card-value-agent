@@ -1,0 +1,142 @@
+{
+  "id": "rbc_cash_back_preferred_world_elite_mastercard",
+  "name": "RBC Cash Back Preferred World Elite Mastercard",
+  "issuer": "RBC Royal Bank",
+  "network": "mastercard",
+  "reward_type": "cash_back",
+  "last_verified": "2026-12-11",
+  "sources": [
+    {
+      "url": "https://www.rbcroyalbank.com/credit-cards/cash-back/rbc-preferred-world-elite-mastercard.html",
+      "retrieved": "2026-12-11"
+    },
+    {
+      "url": "https://www.rbcroyalbank.com/credit-cards/_assets-custom/js/cardData/cash-back/rbc-preferred-world-elite-mastercard.json",
+      "retrieved": "2026-12-11"
+    },
+    {
+      "url": "https://www.rbcroyalbank.com/credit-cards/cardholders/additional-documents/rbc-cash-back-credit-cards-terms-and-conditions.pdf",
+      "retrieved": "2026-12-11"
+    },
+    {
+      "url": "https://www.rbcroyalbank.com/credit-cards/cash-back/rbc-cash-back-preferred-world-elite-mastercard/rbc-cash-back-preferred-world-elite-mastercard-co-application.pdf",
+      "retrieved": "2026-12-11"
+    }
+  ],
+  "card_fee": {
+    "amount": 120,
+    "period": "annual",
+    "additional_card": 50,
+    "first_year_waived": false,
+    "waivers": []
+  },
+  "earn_rules": [
+    {
+      "category": "grocery",
+      "rate": 3,
+      "rate_unit": "percent",
+      "cap": null,
+      "rate_after_cap": null
+    },
+    {
+      "category": "dining",
+      "rate": 3,
+      "rate_unit": "percent",
+      "cap": null,
+      "rate_after_cap": null
+    },
+    {
+      "category": "gas",
+      "rate": 3,
+      "rate_unit": "percent",
+      "cap": null,
+      "rate_after_cap": null
+    },
+    {
+      "category": "transit",
+      "rate": 3,
+      "rate_unit": "percent",
+      "cap": null,
+      "rate_after_cap": null
+    },
+    {
+      "category": "streaming",
+      "rate": 3,
+      "rate_unit": "percent",
+      "cap": null,
+      "rate_after_cap": null
+    },
+    {
+      "category": "everything_else",
+      "rate": 1,
+      "rate_unit": "percent",
+      "cap": null,
+      "rate_after_cap": null
+    }
+  ],
+  "shared_caps": [],
+  "chosen_categories": [],
+  "intro_rates": [
+    {
+      "categories": "all",
+      "rate": 15,
+      "rate_unit": "percent",
+      "stacking": "adds",
+      "duration": {
+        "value": 3,
+        "unit": "months"
+      },
+      "spend_cap": 2000,
+      "offer_ends": "2027-03-01"
+    }
+  ],
+  "signup_bonuses": [],
+  "perks": [
+    {
+      "id": "dashpass",
+      "name": "Complimentary DashPass",
+      "description": "DashPass subscription with $0 delivery fees on eligible DoorDash orders for 12 months, after activating it with the card.",
+      "value_if_used": {
+        "low": 0,
+        "high": 120
+      },
+      "requires_user_confirmation": true
+    },
+    {
+      "id": "petro_canada_savings",
+      "name": "Petro-Canada fuel savings",
+      "description": "With the card linked to Petro-Points: save 3 cents a litre on fuel and earn 20% more Petro-Points at Petro-Canada.",
+      "value_if_used": {
+        "low": 0,
+        "high": 45
+      },
+      "requires_user_confirmation": true
+    },
+    {
+      "id": "mastercard_travel_pass",
+      "name": "Mastercard Travel Pass provided by DragonPass",
+      "description": "Membership giving access to 1,300+ airport lounges worldwide; the page does not say that lounge visits are free.",
+      "value_if_used": {
+        "low": 0,
+        "high": 0
+      },
+      "requires_user_confirmation": true
+    },
+    {
+      "id": "insurance",
+      "name": "Travel and protection insurance",
+      "description": "Out of province/country emergency medical, flight delay, delayed baggage, mobile device, auto rental collision/loss damage waiver, purchase security and extended warranty insurance.",
+      "value_if_used": {
+        "low": 0,
+        "high": 0
+      },
+      "requires_user_confirmation": false
+    }
+  ],
+  "fees": {
+    "fx_fee_percent": 2.5,
+    "purchase_apr": 21.99,
+    "cash_advance_apr": 22.99
+  },
+  "notes": "Requires a minimum personal income of $80,000 or household income of $150,000. The 3% rate is unlimited and covers grocery stores (MCC 5411), dining and food delivery (restaurants, bars and fast food; liquor stores do not count), gas, EV charging, rideshare and commuter transit, and streaming and digital gaming; everything else earns 1%. Cash back can be redeemed from $1. Welcome offer: for new applications from October 1, 2026 to March 1, 2027, an extra 15% on top of the standard rates on up to $2,000 of purchases in the first 3 months (at most $300); not for existing RBC cardholders who switch cards. RBC also advertises up to $1,000 for opening an eligible chequing account together with the card; that bundle is not included here. Cash advance rate is 21.99% in Quebec. Foreign-currency purchases are converted at 2.5% over RBC's benchmark rate. Perk values are our assumptions: DashPass assumes about $10 a month for 12 months; fuel savings assume up to 1,500 litres a year at 3 cents; lounge membership and insurance are not given a dollar value."
+}
