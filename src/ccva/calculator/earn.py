@@ -25,7 +25,7 @@ class EarnLine:
     units: Decimal
 
 
-def _per_dollar(rate: Decimal, unit: RateUnit) -> Decimal:
+def per_dollar(rate: Decimal, unit: RateUnit) -> Decimal:
     """Reward units earned for one dollar of spending."""
     return rate / 100 if unit == "percent" else rate
 
@@ -41,10 +41,10 @@ def _split_at_cap(amount: Decimal, cap: Decimal, rate: Decimal, after: Decimal) 
 
 def _rule_units(rule: Rated, monthly: Decimal) -> Decimal:
     """Yearly units for one rule on its monthly spend, with its own cap (R2)."""
-    rate = _per_dollar(rule.rate, rule.rate_unit)
+    rate = per_dollar(rule.rate, rule.rate_unit)
     if rule.cap is None:
         return monthly * MONTHS * rate
-    after = _per_dollar(rule.rate_after_cap, rule.rate_unit)
+    after = per_dollar(rule.rate_after_cap, rule.rate_unit)
     if rule.cap.period == "monthly":
         return _split_at_cap(monthly, rule.cap.amount, rate, after) * MONTHS
     return _split_at_cap(monthly * MONTHS, rule.cap.amount, rate, after)
@@ -105,8 +105,8 @@ def _shared_units(
     units = {}
     for category, amount in amounts.items():
         rule = rules[category]
-        rate = _per_dollar(rule.rate, rule.rate_unit)
-        after = _per_dollar(shared.rate_after_cap, rule.rate_unit)
+        rate = per_dollar(rule.rate, rule.rate_unit)
+        after = per_dollar(shared.rate_after_cap, rule.rate_unit)
         in_cap = amount * min(combined, shared.amount) / combined if combined else ZERO
         earned = in_cap * rate + (amount - in_cap) * after
         units[category] = earned if per_year else earned * MONTHS
@@ -142,7 +142,7 @@ def normal_rate(
     rule: Rated = rules.get(category) or _picked(card, monthly_spend).get(
         category, rules[EVERYTHING_ELSE]
     )
-    return _per_dollar(rule.rate, rule.rate_unit)
+    return per_dollar(rule.rate, rule.rate_unit)
 
 
 def point_values(card: CardRecord, profile: SpendingProfile) -> MoneyRange:
