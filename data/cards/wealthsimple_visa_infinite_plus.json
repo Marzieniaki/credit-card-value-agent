@@ -1,0 +1,102 @@
+{
+  "id": "wealthsimple_visa_infinite_plus",
+  "name": "Wealthsimple Visa Infinite+",
+  "issuer": "Wealthsimple Payments Inc.",
+  "network": "visa",
+  "reward_type": "cash_back",
+  "last_verified": "2026-12-11",
+  "sources": [
+    {
+      "url": "https://www.wealthsimple.com/en-ca/wealthsimple-visa-infinite-card",
+      "retrieved": "2026-12-11"
+    },
+    {
+      "url": "https://www.cdn.wealthsimple.com/en-ca/pdfs/Additional-Credit-Card-Terms-Conditions-ACCTC-111626-WS.pdf",
+      "retrieved": "2026-12-11"
+    },
+    {
+      "url": "https://www.wealthsimple.com/en-ca/5-percent-welcome-offer",
+      "retrieved": "2026-12-11"
+    }
+  ],
+  "card_fee": {
+    "amount": 20,
+    "period": "monthly",
+    "additional_card": 0,
+    "first_year_waived": false,
+    "waivers": [
+      {
+        "id": "assets_100k",
+        "condition": "At least $100,000 in individual net deposits or assets under management with Wealthsimple (joint accounts count; business or corporate accounts do not)",
+        "waived_amount": 20
+      },
+      {
+        "id": "direct_deposit_4k",
+        "condition": "At least $4,000 of qualifying direct deposits (such as pay, pension or government benefits) into your own Wealthsimple chequing account in the previous or current calendar month",
+        "waived_amount": 20
+      }
+    ]
+  },
+  "earn_rules": [
+    {
+      "category": "foreign_currency",
+      "rate": 0,
+      "rate_unit": "percent",
+      "cap": null,
+      "rate_after_cap": null
+    },
+    {
+      "category": "everything_else",
+      "rate": 2,
+      "rate_unit": "percent",
+      "cap": null,
+      "rate_after_cap": null
+    }
+  ],
+  "shared_caps": [],
+  "chosen_categories": [],
+  "intro_rates": [
+    {
+      "categories": [
+        "grocery",
+        "dining",
+        "gas",
+        "transit",
+        "travel",
+        "recurring_bills",
+        "drugstore",
+        "entertainment",
+        "streaming",
+        "everything_else"
+      ],
+      "rate": 5,
+      "rate_unit": "percent",
+      "stacking": "replaces",
+      "duration": {
+        "value": 5,
+        "unit": "weeks"
+      },
+      "spend_cap": 10000,
+      "offer_ends": null
+    }
+  ],
+  "signup_bonuses": [],
+  "perks": [
+    {
+      "id": "insurance",
+      "name": "Travel and purchase insurance",
+      "description": "Travel medical insurance up to $1,000,000, trip cancellation and interruption up to $3,000 per trip, delayed and lost baggage $1,000 per trip, purchase protection up to $1,000 per occurrence, plus phone insurance and extended warranty.",
+      "value_if_used": {
+        "low": 0,
+        "high": 0
+      },
+      "requires_user_confirmation": false
+    }
+  ],
+  "fees": {
+    "fx_fee_percent": 0,
+    "purchase_apr": 20.99,
+    "cash_advance_apr": 22.99
+  },
+  "notes": "Requires an active Wealthsimple chequing account and a minimum personal income of $80,000 or household income of $150,000. The fee is $240 a year charged as $20 a month (Quebec: charged once a year); the first month is waived for everyone. Either waiver removes the whole fee. Cash back is a flat 2% with no categories or caps, but purchases in a foreign currency earn no cash back (for Quebec residents this exclusion starts January 25, 2027); in exchange there is no foreign-currency fee. Cash back can be redeemed at any time with no minimum, into Wealthsimple chequing, TFSA, RRSP or non-registered accounts; unused cash back is lost if the card is closed. Welcome offer for brand-new Wealthsimple clients only: 5% on the first $10,000 of spending in the first 5 weeks after approval, then 2%; we assume foreign-currency purchases are excluded, as they are from the 2% rate, because the offer's full terms page could not be read. No airport lounge access on this card (that is on the Visa Infinite Privilege). Additional cards: Wealthsimple's help centre reportedly says additional cardholders are not supported at this time; this could not be confirmed from the help centre directly, so additional_card = 0 is unverified."
+}
