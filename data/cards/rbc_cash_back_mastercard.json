@@ -1,0 +1,118 @@
+{
+  "id": "rbc_cash_back_mastercard",
+  "name": "RBC Cash Back Mastercard",
+  "issuer": "RBC Royal Bank",
+  "network": "mastercard",
+  "reward_type": "cash_back",
+  "last_verified": "2026-12-11",
+  "sources": [
+    {
+      "url": "https://www.rbcroyalbank.com/credit-cards/cash-back/rbc-cashback-mastercard.html",
+      "retrieved": "2026-12-11"
+    },
+    {
+      "url": "https://www.rbcroyalbank.com/credit-cards/_assets-custom/js/cardData/cash-back/rbc-cashback-mastercard.json",
+      "retrieved": "2026-12-11"
+    },
+    {
+      "url": "https://www.rbcroyalbank.com/credit-cards/cardholders/additional-documents/rbc-cash-back-credit-cards-terms-and-conditions.pdf",
+      "retrieved": "2026-12-11"
+    },
+    {
+      "url": "https://www.rbcroyalbank.com/credit-cards/cash-back/rbc-cash-back-mastercard/rbc-cash-back-mastercard-co-application.pdf",
+      "retrieved": "2026-12-11"
+    }
+  ],
+  "card_fee": {
+    "amount": 0,
+    "period": "annual",
+    "additional_card": 0,
+    "first_year_waived": false,
+    "waivers": []
+  },
+  "earn_rules": [
+    {
+      "category": "grocery",
+      "rate": 2,
+      "rate_unit": "percent",
+      "cap": null,
+      "rate_after_cap": null
+    },
+    {
+      "category": "gas",
+      "rate": 1,
+      "rate_unit": "percent",
+      "cap": null,
+      "rate_after_cap": null
+    },
+    {
+      "category": "transit",
+      "rate": 1,
+      "rate_unit": "percent",
+      "cap": null,
+      "rate_after_cap": null
+    },
+    {
+      "category": "everything_else",
+      "rate": 0.5,
+      "rate_unit": "percent",
+      "cap": null,
+      "rate_after_cap": null
+    }
+  ],
+  "shared_caps": [],
+  "chosen_categories": [],
+  "intro_rates": [
+    {
+      "categories": "all",
+      "rate": 5,
+      "rate_unit": "percent",
+      "stacking": "adds",
+      "duration": {
+        "value": 6,
+        "unit": "months"
+      },
+      "spend_cap": 2000,
+      "offer_ends": "2027-02-02"
+    }
+  ],
+  "signup_bonuses": [],
+  "perks": [
+    {
+      "id": "petro_canada_savings",
+      "name": "Petro-Canada fuel savings",
+      "description": "With the card linked to Petro-Points: save 3 cents a litre on fuel and earn 20% more Petro-Points at Petro-Canada.",
+      "value_if_used": {
+        "low": 0,
+        "high": 45
+      },
+      "requires_user_confirmation": true
+    },
+    {
+      "id": "dashpass",
+      "name": "Complimentary DashPass",
+      "description": "DashPass subscription with $0 delivery fees on eligible DoorDash orders for 6 months, after activating it with the card.",
+      "value_if_used": {
+        "low": 0,
+        "high": 60
+      },
+      "requires_user_confirmation": true
+    },
+    {
+      "id": "purchase_security_extended_warranty",
+      "name": "Purchase Security and Extended Warranty",
+      "description": "Purchases are covered against loss, theft or damage for 90 days, and the manufacturer's Canadian warranty is doubled for up to one extra year.",
+      "value_if_used": {
+        "low": 0,
+        "high": 0
+      },
+      "requires_user_confirmation": false
+    }
+  ],
+  "fees": {
+    "fx_fee_percent": 2.5,
+    "purchase_apr": 21.99,
+    "cash_advance_apr": 22.99
+  },
+  "notes": "Grocery means merchants classified as grocery stores and supermarkets (MCC 5411); some stores that sell groceries do not qualify. The 1% gas and transit rate also covers EV charging and rideshare (taxis and limousines); non-commuter trains and buses do not count as transit. Cash back is unlimited and can be redeemed from $1. Welcome offer: for new applications from October 1, 2026 to February 2, 2027, an extra 5% on top of the standard rates on up to $2,000 of purchases in the first 6 months (at most $100); not for existing RBC cardholders who switch cards. Cash advance rate is 21.99% in Quebec. Foreign-currency purchases are converted at 2.5% over RBC's benchmark rate. Perk values are our assumptions: fuel savings assume up to 1,500 litres a year at 3 cents; DashPass assumes about $10 a month for 6 months; the insurance is not given a dollar value."
+}
