@@ -6,11 +6,11 @@ Every line is rounded to cents (R12) before it is added up, so the table always 
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
+from ccva.calculator.break_even import break_even
 from ccva.calculator.costs import CostLine, cost_lines, perk_lines
 from ccva.calculator.earn import annual_earn, point_values
 from ccva.calculator.models import (
     BreakdownLine,
-    BreakEven,
     MoneyRange,
     SpendingProfile,
     ValueResult,
@@ -29,6 +29,10 @@ ASSUME_ELIGIBLE = "Assumes you are eligible for the welcome offer (for example, 
 ASSUME_FIRST_MONTH = (
     "Assumes the monthly fee is charged from the first month; if the card gives the first "
     "month free, year 1 is one month's fee better than shown."
+)
+ASSUME_NO_SPENDING = (
+    "Because no spending was given, the break-even assumes all spending is everyday purchases "
+    "(the everything-else rate)."
 )
 ASSUME_PERKS = "Perk values assume each counted perk is available every year."
 ASSUME_EXTRA_CARDS = (
@@ -121,6 +125,8 @@ def _assumptions(
         assumptions.append(ASSUME_EXTRA_CARDS)
     if _intro_meets_a_cap(card):
         assumptions.append(ASSUME_INTRO_CAPS)
+    if profile.total_monthly_spend == 0:
+        assumptions.append(ASSUME_NO_SPENDING)
     assumptions.append(ASSUME_EVEN)
     return assumptions
 
@@ -160,7 +166,7 @@ def calculate(card: CardRecord, profile: SpendingProfile, today: date) -> ValueR
         year1=_total(lines, "year1"),
         year2_plus=_total(lines, "year2_plus"),
         lines=lines,
-        break_even=BreakEven(low=None, mid=None, high=None),
+        break_even=break_even(card, profile),
         value_without_perks=_total([line for line in lines if line.kind != "perk"], "year2_plus"),
         assumptions=_assumptions(card, profile, offers, perks),
         freshness=freshness(card, today),
