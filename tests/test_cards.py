@@ -421,6 +421,7 @@ def intro_rate_version(card: dict) -> dict:
             "categories": "all",
             "rate": 5,
             "rate_unit": "percent",
+            "stacking": "replaces",
             "duration": {"value": 5, "unit": "weeks"},
             "spend_cap": None,
             "offer_ends": None,
@@ -472,6 +473,21 @@ def test_rule13_zero_intro_duration_is_rejected(tmp_path, sample):
     card = intro_rate_version(sample)
     card["intro_rates"][0]["duration"]["value"] = 0
     assert_rejected(tmp_path, card, "duration")
+
+
+def test_rule13_intro_rate_added_on_top_of_base_rate_loads(tmp_path, sample):
+    """Some offers pay extra on top of the normal rate, e.g. "5 % extra on your first $2,000"."""
+    card = intro_rate_version(sample)
+    card["intro_rates"][0].update({"stacking": "adds", "spend_cap": 2000})
+    loaded = load_card(write_card(tmp_path, card), today=TODAY)
+    assert loaded.intro_rates[0].stacking == "adds"
+
+
+@pytest.mark.parametrize("stacking", ["on_top", None])
+def test_rule13_unknown_or_missing_intro_stacking_is_rejected(tmp_path, sample, stacking):
+    card = intro_rate_version(sample)
+    card["intro_rates"][0]["stacking"] = stacking
+    assert_rejected(tmp_path, card, "stacking")
 
 
 # --- Rule 14: caps shared by several categories ---------------------------------------------

@@ -158,6 +158,8 @@ class IntroRate(_Strict):
     categories: Literal["all"] | Annotated[list[Category], Field(min_length=1)]
     rate: NonNegative
     rate_unit: RateUnit
+    # "replaces": `rate` is the whole rate. "adds": `rate` is paid on top of the normal rate.
+    stacking: Literal["replaces", "adds"]
     duration: Duration
     spend_cap: Annotated[Decimal, Field(gt=0)] | None
     offer_ends: date | None

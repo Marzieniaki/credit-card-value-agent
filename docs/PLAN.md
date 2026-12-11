@@ -124,7 +124,7 @@ Skills are packaged instruction sets for the coding agent. The installed skills 
 - Shared caps: several categories counting toward one combined limit.
 - Chosen categories: the calculator picks the options that earn the user the most.
 - Sign-up bonus parts, each counted in year 1 only and only if spending reaches its `min_spend` within `window_months` (or, for `each_month`, in each month it does). An expired offer is left out.
-- Intro rates in year 1 only, for their duration and up to their `spend_cap`.
+- Intro rates in year 1 only, for their duration and up to their `spend_cap`; a `"replaces"` rate replaces the normal rate, an `"adds"` rate is added to it.
 - Point values at `low` / `mid` / `high`; cash-back cards have one value.
 - Card fee, annual or monthly, including a fee waived in the first year, fee waivers the user qualifies for, and additional cardholders.
 - FX fee on foreign-currency spend.

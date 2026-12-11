@@ -84,13 +84,14 @@ The calculator picks the options that earn the user the most, given their spendi
 
 ### `intro_rates[]`
 
-A higher rate for a limited time after the account opens. For example, "5 % on everything for your first 5 weeks". It counts only in **year 1**.
+A higher rate for a limited time after the account opens. For example, "5 % on everything for your first 5 weeks", or "5 % extra on your first $2,000 of spending in 6 months". It counts only in **year 1**.
 
 | Field | Type | Meaning |
 |---|---|---|
 | `categories` | `"all"` or a list of categories | Purchases the intro rate applies to |
-| `rate` | number | The intro rate, replacing the normal rate for those purchases |
+| `rate` | number | The intro rate; see `stacking` |
 | `rate_unit` | `"points_per_dollar"` or `"percent"` | Must match `reward_type` |
+| `stacking` | `"replaces"` or `"adds"` | `"replaces"`: `rate` is the whole rate, replacing the normal one. `"adds"`: `rate` is paid on top of the normal rate (offers worded "extra" or "additional") |
 | `duration` | `{ "value": integer > 0, "unit": "weeks" \| "months" }` | How long the intro rate lasts, as the terms state it |
 | `spend_cap` | number > 0 or `null` | Total spending that earns the intro rate, if limited |
 | `offer_ends` | date or `null` | Last day to apply for the offer, if published |
@@ -152,7 +153,7 @@ Code checks every record when it loads (in tests and at app start). A record tha
 10. `last_verified` is not in the future, and is on or after every `sources[].retrieved` date.
 11. Card fee: `period` is `"annual"` or `"monthly"`; waiver ids are unique; each `waived_amount` is at most the fee `amount`.
 12. Sign-up bonuses: each part has `amount` > 0, `window_months` > 0 and a `frequency` of `"once"` or `"each_month"`.
-13. Intro rates: `rate_unit` matches `reward_type`; `categories` is `"all"` or a non-empty list with no repeats; `duration.value` > 0.
+13. Intro rates: `rate_unit` matches `reward_type`; `stacking` is `"replaces"` or `"adds"`; `categories` is `"all"` or a non-empty list with no repeats; `duration.value` > 0.
 14. Shared caps: at least 2 categories, no repeats; each has an earn rule with no cap of its own; a category is in at most one shared cap.
 15. Chosen categories: `1 ≤ choose ≤` the number of `options`; options have no repeats, exclude `everything_else` and have no fixed earn rule; `rate_unit` matches `reward_type`.
 
