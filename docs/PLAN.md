@@ -110,13 +110,13 @@ Skills are packaged instruction sets for the coding agent. The installed skills 
 **Deliverable:** a pure function that turns a card plus a user profile into the full result.
 
 **Interfaces produced**
-- `ccva.calculator.SpendingProfile`: monthly spend by category; foreign-currency spend; average carried balance (`0` if paid in full); set of perks the user would use; redemption style (`low` / `mid` / `high`, or unknown).
+- `ccva.calculator.SpendingProfile`: monthly spend by category (`monthly_spend`, where foreign-currency spend is the `foreign_currency` category); average carried balance (`carried_balance`, `0` if paid in full); perks the user would use (`perks_used`); fee waivers the user qualifies for (`fee_waivers_met`); number of extra cardholders (`additional_cards`); redemption style (`redemption_style`: `low` / `mid` / `high`, or unknown).
 - `ccva.calculator.calculate(card: CardRecord, profile: SpendingProfile, today: date) -> ValueResult`
 - `ValueResult` contains:
   - `year1: MoneyRange` and `year2_plus: MoneyRange` (`low`, `mid`, `high`)
   - `lines: list[BreakdownLine]`, one per earn rule, bonus, perk, fee, FX fee and interest; each with year 1 and year 2+ amounts and a `basis` of `"user_given"`, `"card_term"` or `"assumption"`
   - `break_even: BreakEven`: total monthly spend (in the user's category mix) at which year 2+ net value is zero, at low, mid and high point values (`None` if the card can never break even)
-  - `value_without_perks: MoneyRange`
+  - `value_without_perks: MoneyRange`: year 2+ net value with every perk line removed
   - `assumptions: list[str]` and `freshness`
 
 **Rules to cover (each with hand-calculated tests)**
@@ -133,7 +133,7 @@ Skills are packaged instruction sets for the coding agent. The installed skills 
 
 **Acceptance criteria**
 - The sample-card hand check in [DATA.md](DATA.md) passes to the cent: year 1 $220 / $560 / $900, year 2+ $120 / $360 / $600, break-even $450 a month.
-- Each of the 5 real cards has at least 2 hand-calculated cases (one light spender, one heavy spender), worked in a spreadsheet and stored with the test.
+- Each of the 5 real cards has at least 2 hand-calculated cases (one light spender, one heavy spender), worked by hand in `tests/hand_checks/` and rechecked with a separate script.
 - Edge cases: zero spend everywhere; spend exactly at a cap and $1 over; a balance large enough to make the value negative.
 - The calculator imports nothing from the agent or web code.
 
