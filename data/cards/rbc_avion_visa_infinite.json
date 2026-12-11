@@ -52,7 +52,7 @@
       "mid": 1.0,
       "high": 2.33
     },
-    "valuation_basis": "Assumptions. high = RBC's Air Travel Redemption Schedule, where round trips within or to an adjacent province or state start at 15,000 points for a maximum ticket price of $350 (about 2.33 cents); mid = RBC Travel Rewards at 100 points per $1 (1 cent); low = 0.5 cents for other uses such as paying the card balance, whose rate RBC does not state on the page."
+    "valuation_basis": "high = RBC's Air Travel Redemption Schedule, where round trips within or to an adjacent province or state start at 15,000 points for a maximum ticket price of $350 (about 2.33 cents); mid = RBC Travel Rewards at 100 points per $1 (1 cent); low = 0.5 cents for other uses such as paying the card balance, whose rate RBC does not state on the page."
   },
   "signup_bonuses": [
     {

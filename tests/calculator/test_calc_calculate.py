@@ -158,3 +158,29 @@ def test_stale_card_still_calculates(sample_card):
     result = calculate(sample_card, with_spend(), today)
     assert result.freshness == "stale"
     assert result.year2_plus == money(120, 360, 600)
+
+
+def test_points_assumption_reads_cleanly(sample_card):
+    [sentence] = [
+        a for a in calculate(sample_card, with_spend(), TODAY).assumptions if "point values" in a
+    ]
+    assert sentence == (
+        "Points are turned into dollars at our point values: 0.5 / 1 / 1.5 cents each "
+        "(low / mid / high). How we chose them: low = statement credit; mid = travel booked "
+        "through the issuer; high = best partner transfers."
+    )
+
+
+def test_points_assumption_has_one_full_stop(sample_card):
+    program = sample_card.points_program.model_copy(update={"valuation_basis": "Our guess."})
+    card = sample_card.model_copy(update={"points_program": program})
+    [sentence] = [
+        a for a in calculate(card, with_spend(), TODAY).assumptions if "point values" in a
+    ]
+    assert sentence.endswith("How we chose them: Our guess.")
+
+
+def test_offer_lines_show_cents_in_year2(sample_card):
+    result = calculate(sample_card, with_spend(), TODAY)
+    bonus = next(line for line in result.lines if line.key == "bonus:0")
+    assert str(bonus.year2_plus.mid) == "0.00"
