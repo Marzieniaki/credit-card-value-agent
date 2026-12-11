@@ -134,3 +134,18 @@ def test_expired_intro_left_out(make_card):
     line = only(intro_lines(card, spend(everything_else=1000), TODAY))
     assert line.units == 0
     assert "ended" in line.note
+
+
+def test_intro_longer_than_a_year_counts_one_year(make_card):
+    # Review finding 3: only year 1 is counted, so 24 months of 2 % extra on $1,000 → $240.
+    card = make_card(intro_rates=[intro(2, "adds", (24, "months"))])
+    line = only(intro_lines(card, spend(everything_else=1000), TODAY))
+    assert line.units == Decimal("240")
+    assert "year 1" in line.note
+
+
+def test_each_month_bonus_longer_than_a_year_counts_twelve_months(make_card):
+    card = make_card(signup_bonuses=[bonus(10, 0, 24, "dollars", "each_month")])
+    line = only(bonus_lines(card, spend(everything_else=100), TODAY))
+    assert line.units == Decimal("120")
+    assert "year 1" in line.note

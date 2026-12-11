@@ -163,3 +163,45 @@ def test_chosen_category_tie_takes_first_option(make_card):
 def test_cap_bend_points_include_shared_cap(make_card):
     card = shared_cap_card(make_card, 12000, "annual")
     assert Decimal(1000) in cap_bend_points(card, monthly(grocery="0.5", gas="0.5"))
+
+
+def test_shared_cap_half_cent_rounds_up():
+    # Review finding 1. Grocery earns 40,020 5/6 points; × 2.28 cents = $912.475 exactly,
+    # which must round half up to 912.48 (not drift to 912.4749… → 912.47).
+    from datetime import date
+    from pathlib import Path
+
+    from ccva.calculator import calculate
+    from ccva.cards import load_card
+
+    path = (
+        Path(__file__).parent.parent.parent / "data" / "cards" / "cibc_aventura_visa_infinite.json"
+    )
+    card = load_card(path, today=date(2026, 12, 11))
+    profile = SpendingProfile(monthly_spend={"grocery": Decimal(2250), "gas": Decimal(4662)})
+    result = calculate(card, profile, date(2026, 12, 11))
+    grocery = next(line for line in result.lines if line.key == "grocery")
+    assert grocery.year2_plus.high == Decimal("912.48")
+
+
+def test_cash_back_shared_cap_half_cent_rounds_up(make_card):
+    # 7 % on grocery and gas sharing a $1,000 monthly cap, 0 % after.
+    # Grocery: 3.80 × 1000 / 1021.44 × 0.07 × 12 = 3,192 / 1,021.44 = $3.125 exactly → 3.13.
+    from conftest import TODAY
+
+    from ccva.calculator import calculate
+
+    card = make_card(
+        earn_rules=[rule("grocery", 7), rule("gas", 7), *ONE_PERCENT],
+        shared_caps=[
+            {
+                "categories": ["grocery", "gas"],
+                "amount": 1000,
+                "period": "monthly",
+                "rate_after_cap": 0,
+            }
+        ],
+    )
+    profile = SpendingProfile(monthly_spend={"grocery": Decimal("3.80"), "gas": Decimal("1017.64")})
+    grocery = next(line for line in calculate(card, profile, TODAY).lines if line.key == "grocery")
+    assert grocery.year2_plus.low == Decimal("3.13")

@@ -4,7 +4,8 @@ Every line is rounded to cents (R12) before it is added up, so the table always 
 """
 
 from datetime import date
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
+from fractions import Fraction
 
 from ccva.calculator.break_even import break_even
 from ccva.calculator.costs import CostLine, cost_lines, perk_lines
@@ -14,12 +15,12 @@ from ccva.calculator.models import (
     MoneyRange,
     SpendingProfile,
     ValueResult,
+    round_cents,
 )
 from ccva.calculator.offers import OfferLine, bonus_lines, intro_lines
 from ccva.cards import freshness
 from ccva.cards.schema import CardRecord
 
-CENT = Decimal("0.01")
 ZERO_RANGE = MoneyRange.flat(Decimal(0))
 
 ASSUME_EVEN = (
@@ -44,18 +45,20 @@ ASSUME_INTRO_CAPS = (
 )
 
 
-def _round(amount: Decimal) -> Decimal:
-    """Round to cents, halves away from zero; `+ 0` turns -0.00 into 0.00."""
-    return amount.quantize(CENT, rounding=ROUND_HALF_UP) + 0
+def _round(amount: Decimal | Fraction) -> Decimal:
+    return round_cents(amount)
 
 
 def _round_range(value: MoneyRange) -> MoneyRange:
     return MoneyRange(low=_round(value.low), mid=_round(value.mid), high=_round(value.high))
 
 
-def _value(units: Decimal, per_unit: MoneyRange) -> MoneyRange:
-    return _round_range(
-        MoneyRange(low=units * per_unit.low, mid=units * per_unit.mid, high=units * per_unit.high)
+def _value(units: Fraction, per_unit: MoneyRange) -> MoneyRange:
+    """Units times the value of one unit, each level rounded once from the exact amount."""
+    return MoneyRange(
+        low=_round(units * Fraction(per_unit.low)),
+        mid=_round(units * Fraction(per_unit.mid)),
+        high=_round(units * Fraction(per_unit.high)),
     )
 
 
@@ -147,7 +150,7 @@ def calculate(card: CardRecord, profile: SpendingProfile, today: date) -> ValueR
                 year1=value,
                 year2_plus=value,
                 basis="card_term",
-                note=f"{earn.units:,.0f} points a year." if points else "",
+                note=f"{round(earn.units):,} points a year." if points else "",
             )
         )
     offers = intro_lines(card, profile, today) + bonus_lines(card, profile, today)

@@ -4,6 +4,8 @@ The rules behind every number are in docs/superpowers/specs/2026-12-11-calculato
 """
 
 from decimal import Decimal
+from fractions import Fraction
+from math import floor
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -13,6 +15,18 @@ from ccva.cards.schema import Category
 
 NonNegative = Annotated[Decimal, Field(ge=0)]
 Level = Literal["low", "mid", "high"]
+
+
+def round_cents(amount: Decimal | Fraction | int) -> Decimal:
+    """Round to cents, halves away from zero, with no drift: the maths is exact first.
+
+    The result never shows as -0.00.
+    """
+    exact = Fraction(amount)
+    cents = floor(abs(exact) * 100 + Fraction(1, 2))
+    if exact < 0:
+        cents = -cents
+    return Decimal(cents).scaleb(-2) + 0
 
 
 class _Frozen(BaseModel):
