@@ -145,7 +145,7 @@ Code checks every record when it loads (in tests and at app start). A record tha
 2. `id` matches the file name and is unique across all cards.
 3. `earn_rules` uses only the allowed categories, each category at most once, and exactly one `everything_else` rule.
 4. `rate_unit` matches `reward_type`: `points_per_dollar` for points cards, `percent` for cash-back cards.
-5. Range checks: points rates 0–20 per dollar; cash-back rates 0–10 % (this includes intro rates, chosen-category rates and every `rate_after_cap`); `fx_fee_percent` 0–5; APRs 0–40; fees 0–2,000 **a year** (a monthly fee times 12).
+5. Range checks: points rates 0–20 per dollar; cash-back rates 0–10 % (this includes chosen-category rates and every `rate_after_cap`); intro rates may go to twice these limits (40 points per dollar, 20 %), because real welcome offers such as "15 % extra" exceed the normal ones; `fx_fee_percent` 0–5; APRs 0–40; fees 0–2,000 **a year** (a monthly fee times 12).
 6. `cap.amount` > 0 and `rate_after_cap` is set when there is a cap.
 7. `low ≤ mid ≤ high` for `cents_per_point`; `low ≤ high` for every perk value; all values ≥ 0.
 8. `points_program` is present only for points cards; a `signup_bonuses[].unit` of `"points"` is allowed only on points cards.

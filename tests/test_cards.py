@@ -456,9 +456,17 @@ def test_rule13_intro_rate_unit_must_match_reward_type(tmp_path, sample):
     assert_rejected(tmp_path, card, "rate_unit")
 
 
-def test_rule13_intro_rate_above_limit_is_rejected(tmp_path, sample):
+def test_rule13_intro_rate_may_exceed_the_normal_limit(tmp_path, sample):
+    """Real offers go above the 10 % normal limit, e.g. "15 % extra on your first $2,000"."""
     card = intro_rate_version(sample)
-    card["intro_rates"][0]["rate"] = 11
+    card["intro_rates"][0].update({"rate": 15, "stacking": "adds", "spend_cap": 2000})
+    loaded = load_card(write_card(tmp_path, card), today=TODAY)
+    assert loaded.intro_rates[0].rate == 15
+
+
+def test_rule13_intro_rate_above_its_own_limit_is_rejected(tmp_path, sample):
+    card = intro_rate_version(sample)
+    card["intro_rates"][0]["rate"] = 21
     assert_rejected(tmp_path, card, "limit")
 
 

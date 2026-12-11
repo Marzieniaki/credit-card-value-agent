@@ -30,6 +30,8 @@ NonNegative = Annotated[Decimal, Field(ge=0)]
 
 # Rule 5 limits.
 MAX_RATE = {"points_per_dollar": Decimal(20), "percent": Decimal(10)}
+# Intro offers can be much richer for a short time, so they get twice the normal limit.
+MAX_INTRO_RATE = {unit: limit * 2 for unit, limit in MAX_RATE.items()}
 
 
 class _Strict(BaseModel):
@@ -85,8 +87,10 @@ class Cap(_Strict):
     period: Literal["monthly", "annual"]
 
 
-def _check_rate_limit(name: str, value: Decimal | None, unit: RateUnit) -> None:
-    limit = MAX_RATE[unit]
+def _check_rate_limit(
+    name: str, value: Decimal | None, unit: RateUnit, limits: dict[str, Decimal] = MAX_RATE
+) -> None:
+    limit = limits[unit]
     if value is not None and value > limit:
         raise ValueError(f"{name} {value} is above the {limit} limit for {unit}")
 
@@ -166,7 +170,7 @@ class IntroRate(_Strict):
 
     @model_validator(mode="after")
     def _check_intro(self) -> "IntroRate":
-        _check_rate_limit("rate", self.rate, self.rate_unit)
+        _check_rate_limit("rate", self.rate, self.rate_unit, MAX_INTRO_RATE)
         if self.categories != "all":
             _check_unique("categories", self.categories)
         return self
