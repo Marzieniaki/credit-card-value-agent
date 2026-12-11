@@ -1,0 +1,154 @@
+{
+  "id": "cibc_aventura_visa_infinite",
+  "name": "CIBC Aventura Visa Infinite Card",
+  "issuer": "CIBC",
+  "network": "visa",
+  "reward_type": "points",
+  "last_verified": "2026-12-11",
+  "sources": [
+    {
+      "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aventura-visa-infinite-card.html",
+      "retrieved": "2026-12-11"
+    },
+    {
+      "url": "https://www.cibc.com/content/dam/disclaimers/cibc-public/personal-banking/cards/aventura/aventura-visa-infinite-offer/_jcr_content/data/master.json",
+      "retrieved": "2026-12-11"
+    },
+    {
+      "url": "https://www.cibc.com/content/dam/disclaimers/cibc-public/personal-banking/cards/aventura/aventura-cibc-infinite-grocery-multiplier/_jcr_content/data/master.json",
+      "retrieved": "2026-12-11"
+    },
+    {
+      "url": "https://www.cibc.com/content/dam/disclaimers/cibc-public/personal-banking/cards/aventura/aventura-cibc-rewards-centre/_jcr_content/data/master.json",
+      "retrieved": "2026-12-11"
+    },
+    {
+      "url": "https://www.cibc.com/content/dam/disclaimers/cibc-public/personal-banking/cards/aventura/aventura-priority-pass/_jcr_content/data/master.json",
+      "retrieved": "2026-12-11"
+    },
+    {
+      "url": "https://www.cibc.com/content/dam/disclaimers/cibc-public/personal-banking/cards/aventura/aventura-nexus-eligibility/_jcr_content/data/master.json",
+      "retrieved": "2026-12-11"
+    },
+    {
+      "url": "https://www.cibc.com/content/dam/disclaimers/cibc-public/personal-banking/cards/aventura/aventura-flight-rewards-chart/_jcr_content/data/master.json",
+      "retrieved": "2026-12-11"
+    },
+    {
+      "url": "https://www.cibc.com/content/dam/cibc-public-assets/personal-banking/credit-cards/documents/cibc-creditcard-annual-interest-rate-fees-11995-en.pdf",
+      "retrieved": "2026-12-11"
+    }
+  ],
+  "card_fee": {
+    "amount": 139,
+    "period": "annual",
+    "additional_card": 50,
+    "first_year_waived": true,
+    "waivers": []
+  },
+  "earn_rules": [
+    {
+      "category": "grocery",
+      "rate": 1.5,
+      "rate_unit": "points_per_dollar",
+      "cap": null,
+      "rate_after_cap": null
+    },
+    {
+      "category": "gas",
+      "rate": 1.5,
+      "rate_unit": "points_per_dollar",
+      "cap": null,
+      "rate_after_cap": null
+    },
+    {
+      "category": "drugstore",
+      "rate": 1.5,
+      "rate_unit": "points_per_dollar",
+      "cap": null,
+      "rate_after_cap": null
+    },
+    {
+      "category": "everything_else",
+      "rate": 1,
+      "rate_unit": "points_per_dollar",
+      "cap": null,
+      "rate_after_cap": null
+    }
+  ],
+  "shared_caps": [
+    {
+      "categories": ["grocery", "gas", "drugstore"],
+      "amount": 80000,
+      "period": "annual",
+      "rate_after_cap": 1
+    }
+  ],
+  "chosen_categories": [],
+  "intro_rates": [],
+  "points_program": {
+    "name": "CIBC Aventura Rewards",
+    "cents_per_point": {
+      "low": 0.5,
+      "mid": 1.0,
+      "high": 2.28
+    },
+    "valuation_basis": "Assumptions. high = CIBC's own example of up to $800 of airfare for 35,000 points on the Aventura Airline Rewards Chart (about 2.28 cents); mid = 1 cent for other travel bookings; low = 0.5 cents for paying the balance or shopping with points, whose conversion ratio CIBC does not publish."
+  },
+  "signup_bonuses": [
+    {
+      "amount": 15000,
+      "unit": "points",
+      "min_spend": 0,
+      "window_months": 12,
+      "frequency": "once",
+      "offer_ends": null
+    },
+    {
+      "amount": 20000,
+      "unit": "points",
+      "min_spend": 3000,
+      "window_months": 4,
+      "frequency": "once",
+      "offer_ends": null
+    }
+  ],
+  "perks": [
+    {
+      "id": "airport_lounge_visits",
+      "name": "Visa Airport Companion Program",
+      "description": "4 complimentary airport lounge visits per membership year for the primary cardholder (also usable for accompanying guests) at 1,200+ lounges; extra visits cost US$32 per person.",
+      "value_if_used": {
+        "low": 0,
+        "high": 175
+      },
+      "requires_user_confirmation": true
+    },
+    {
+      "id": "nexus_rebate",
+      "name": "NEXUS application fee rebate",
+      "description": "One statement credit of up to $200 for a NEXUS application fee charged to the card, once every 4 years.",
+      "value_if_used": {
+        "low": 0,
+        "high": 50
+      },
+      "requires_user_confirmation": true
+    },
+    {
+      "id": "insurance",
+      "name": "Travel and protection insurance",
+      "description": "Includes out-of-province emergency travel medical insurance (first 15 days of a trip if 64 or under) and car rental collision/loss damage insurance, among other coverages; see the certificates of insurance.",
+      "value_if_used": {
+        "low": 0,
+        "high": 0
+      },
+      "requires_user_confirmation": false
+    }
+  ],
+  "fees": {
+    "fx_fee_percent": 2.5,
+    "purchase_apr": 21.99,
+    "cash_advance_apr": 22.99
+  },
+  "notes": "Requires a minimum personal income of $60,000 or household income of $100,000. The 1.5-point rate (grocery stores, gas stations, EV charging and drugstores) applies only to the first $80,000 of net annual purchases on the account, counting all purchases at any merchant, not just these categories; our shared cap counts only these categories, so it can overstate points for people who spend more than $80,000 a year in total. The cap resets after the December statement. Travel booked through the CIBC Rewards Centre (CIBC by Expedia) earns 2 points per dollar, excluding taxes and fees; that rate is not included here because other travel earns 1 point. Welcome offer (new cards approved from November 16, 2026; no end date published): 15,000 points on the first purchase plus 20,000 points with $3,000 of net purchases in the first 4 monthly statement periods; the page describes these as earned in the first year, which is why the first-purchase part uses a 12-month window. Not available to people who opened, transferred or cancelled another Aventura card in the last 12 months. The first-year annual fee rebate is part of the same offer and covers the primary card and up to 3 authorized users added at application. Points do not expire. Cash advance rate is 21.99% in Quebec. Foreign-currency purchases are charged a 2.5% fee. Perk values are our assumptions: lounge visits = 4 visits at US$32 converted at 1.37; NEXUS = $200 spread over 4 years; insurance is not given a dollar value."
+}
