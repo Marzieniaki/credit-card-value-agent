@@ -48,3 +48,24 @@ def make_card(**overrides) -> CardRecord:
     data = copy.deepcopy(BASE_CARD)
     data.update(overrides)
     return CardRecord.model_validate(data)
+
+
+def good_model(card: CardRecord, question: str = "Do you spend on this?"):
+    """A valid value model for `card`: the built drivers with every question filled in."""
+    from ccva.value_model.build import build_drivers
+    from ccva.value_model.models import ValueModel
+
+    drivers = [d.model_copy(update={"question": question}) for d in build_drivers(card)]
+    return ValueModel(card_id=card.id, card_last_verified=card.last_verified, drivers=drivers)
+
+
+def swap(model, driver_id: str, range: dict | None = None, **changes):
+    """A copy of `model` with one driver changed. No validation runs, so it can be invalid."""
+    drivers = []
+    for d in model.drivers:
+        if d.id == driver_id:
+            if range is not None:
+                changes["plausible_range"] = d.plausible_range.model_copy(update=range)
+            d = d.model_copy(update=changes)
+        drivers.append(d)
+    return model.model_copy(update={"drivers": drivers})
