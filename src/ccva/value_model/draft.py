@@ -51,7 +51,7 @@ About spend:everything_else: {everything_else}
 Rules for each question:
 - One plain question in the second person ("you"), at most {max_question} characters, ending \
 with "?", on a single line.
-- For spending, ask for an average month in Canadian dollars.
+- For spending, ask for an average month in Canadian dollars.{foreign_rule}
 - For a perk, ask whether the person would actually use it, naming it as the card does.
 - For a fee waiver, ask whether the person meets the condition, as the card states it.
 - For the carried balance, ask about the balance they usually leave unpaid after the due date.
@@ -64,6 +64,16 @@ issuer). Do not invent numbers, terms or conditions that are not in the card rec
 typical_chance: for perk_use and fee_waiver drivers only, a number from 0 to 1: how likely a \
 typical holder of this card is to say yes. For every other driver, null.
 """
+
+
+# The calculator adds foreign-currency spend on top of every other category, so each
+# purchase must be counted in exactly one question.
+FOREIGN_RULE = (
+    "\n- Every spending question except spend:foreign_currency asks about purchases in "
+    "Canadian dollars, not counting purchases charged in a foreign currency, and says so. "
+    "The spend:foreign_currency question asks about purchases charged in a foreign currency, "
+    "not counted in any other question, and says so."
+)
 
 
 def _everything_else_text(card: CardRecord, drivers: list[Driver]) -> str:
@@ -92,6 +102,7 @@ def build_prompt(card: CardRecord, drivers: list[Driver]) -> str:
         driver_lines="\n".join(lines),
         everything_else=_everything_else_text(card, drivers),
         max_question=MAX_QUESTION,
+        foreign_rule=FOREIGN_RULE if any(d.kind == "foreign_spend" for d in drivers) else "",
     )
 
 

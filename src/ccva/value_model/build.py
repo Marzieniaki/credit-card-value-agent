@@ -32,6 +32,8 @@ def build_drivers(card: CardRecord) -> list[Driver]:
     categories = [r.category for r in card.earn_rules if r.category != "foreign_currency"]
     for choice in card.chosen_categories:
         categories += choice.options
+    # Two choices may share an option; it still gets one driver (order kept).
+    categories = list(dict.fromkeys(categories))
     drivers = [_spend(card, category) for category in categories]
 
     has_foreign_rule = any(r.category == "foreign_currency" for r in card.earn_rules)

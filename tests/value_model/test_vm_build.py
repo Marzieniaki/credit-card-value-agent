@@ -158,3 +158,11 @@ def test_cash_back_card_has_no_redemption_style_and_free_extra_cards_no_driver()
 def test_perks_without_confirmation_get_no_driver(real_cards):
     ids = [d.id for d in build_drivers(real_cards["cibc_aventura_visa_infinite"])]
     assert "perk:insurance" not in ids
+
+
+def test_options_shared_by_two_choices_get_one_driver():
+    second = {**CHOSEN, "options": ["gas", "transit"]}
+    card = make_card(chosen_categories=[CHOSEN, second])
+    ids = [d.id for d in build_drivers(card)]
+    assert ids[:4] == ["spend:everything_else", "spend:dining", "spend:gas", "spend:transit"]
+    assert len(ids) == len(set(ids))

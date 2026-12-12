@@ -129,3 +129,20 @@ def test_value_model_package_does_not_import_anthropic():
     folder = Path(__file__).parent.parent.parent / "src" / "ccva" / "value_model"
     for path in folder.glob("*.py"):
         assert "anthropic" not in path.read_text(), path.name
+
+
+def test_prompt_keeps_foreign_spending_separate(real_cards):
+    # The calculator adds monthly_spend["foreign_currency"] on top of the other categories,
+    # so the questions must not let a purchase be counted in both.
+    card = real_cards[AVION]
+    prompt = build_prompt(card, build_drivers(card))
+    assert "not counting purchases charged in a foreign currency" in prompt
+    assert "not counted in any other question" in prompt
+
+
+def test_prompt_has_no_foreign_rule_without_a_foreign_driver():
+    from vm_helpers import make_card
+
+    card = make_card()
+    prompt = build_prompt(card, build_drivers(card))
+    assert "foreign currency" not in prompt.split("Rules for each question:")[1]

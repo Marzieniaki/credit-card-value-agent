@@ -163,3 +163,17 @@ def test_errors_start_with_the_card_id(avion):
     model = swap(good_model(avion), "spend:travel", question="")
     with pytest.raises(ValueModelError, match=f"^{AVION}"):
         validate_value_model(model, avion)
+
+
+def test_card_with_overlapping_choices_can_be_valid():
+    from vm_helpers import make_card
+
+    choice = {"choose": 1, "rate": 3, "rate_unit": "percent", "cap": None, "rate_after_cap": None}
+    card = make_card(
+        chosen_categories=[
+            {**choice, "options": ["dining", "gas"]},
+            {**choice, "options": ["gas", "transit"]},
+        ]
+    )
+    model = good_model(card)
+    assert validate_value_model(model, card) == model
