@@ -53,12 +53,17 @@ def test_range_rejects_out_of_order():
     with pytest.raises(ValidationError):
         Range(low=Decimal(5), typical=Decimal(1), high=Decimal(9), unit="dollars")
 
+
 def test_driver_forbids_unknown_fields():
     with pytest.raises(ValidationError):
         Driver(id="x", kind="perk_use", ref="p", question="", plausible_range=CHANCE, extra=1)
 
+
 def test_spend_range_grocery():
-    assert spend_range("grocery") == Range(low=Decimal(200), typical=Decimal(600), high=Decimal(1500), unit="dollars_per_month")
+    assert spend_range("grocery") == Range(
+        low=Decimal(200), typical=Decimal(600), high=Decimal(1500), unit="dollars_per_month"
+    )
+
 
 def test_everything_else_range_per_card(real_cards):
     expected = {
@@ -72,14 +77,33 @@ def test_everything_else_range_per_card(real_cards):
         r = everything_else_range(real_cards[card_id])
         assert (r.low, r.typical, r.high, r.unit) == (low, typ, high, "dollars_per_month")
 
+
 def test_folded_categories_avion(real_cards):
     assert folded_categories(real_cards["rbc_avion_visa_infinite"]) == [
-        "grocery", "dining", "gas", "transit", "recurring_bills",
-        "drugstore", "entertainment", "streaming"]
+        "grocery",
+        "dining",
+        "gas",
+        "transit",
+        "recurring_bills",
+        "drugstore",
+        "entertainment",
+        "streaming",
+    ]
+
 
 def test_chosen_options_are_not_folded():
-    card = make_card(chosen_categories=[{"choose": 1, "options": ["dining", "gas"], "rate": 3,
-        "rate_unit": "percent", "cap": None, "rate_after_cap": None}])
+    card = make_card(
+        chosen_categories=[
+            {
+                "choose": 1,
+                "options": ["dining", "gas"],
+                "rate": 3,
+                "rate_unit": "percent",
+                "cap": None,
+                "rate_after_cap": None,
+            }
+        ]
+    )
     assert "dining" not in folded_categories(card) and "gas" not in folded_categories(card)
 ```
 
@@ -104,47 +128,115 @@ Rules and order are the spec's table: spend drivers for earn-rule categories exc
 
 ```python
 EXPECTED_IDS = {
-    "cibc_aventura_visa_infinite": ["spend:grocery", "spend:gas", "spend:drugstore",
-        "spend:everything_else", "spend:foreign_currency", "carried_balance",
-        "perk:airport_lounge_visits", "perk:nexus_rebate", "redemption_style", "additional_cards"],
-    "rbc_avion_visa_infinite": ["spend:travel", "spend:everything_else", "spend:foreign_currency",
-        "carried_balance", "perk:dashpass", "perk:petro_canada_savings", "redemption_style",
-        "additional_cards"],
-    "rbc_cash_back_mastercard": ["spend:grocery", "spend:gas", "spend:transit",
-        "spend:everything_else", "spend:foreign_currency", "carried_balance",
-        "perk:petro_canada_savings", "perk:dashpass"],
-    "rbc_cash_back_preferred_world_elite_mastercard": ["spend:grocery", "spend:dining",
-        "spend:gas", "spend:transit", "spend:streaming", "spend:everything_else",
-        "spend:foreign_currency", "carried_balance", "perk:dashpass",
-        "perk:petro_canada_savings", "perk:mastercard_travel_pass", "additional_cards"],
-    "wealthsimple_visa_infinite_plus": ["spend:everything_else", "spend:foreign_currency",
-        "carried_balance", "waiver:assets_100k", "waiver:direct_deposit_4k"],
+    "cibc_aventura_visa_infinite": [
+        "spend:grocery",
+        "spend:gas",
+        "spend:drugstore",
+        "spend:everything_else",
+        "spend:foreign_currency",
+        "carried_balance",
+        "perk:airport_lounge_visits",
+        "perk:nexus_rebate",
+        "redemption_style",
+        "additional_cards",
+    ],
+    "rbc_avion_visa_infinite": [
+        "spend:travel",
+        "spend:everything_else",
+        "spend:foreign_currency",
+        "carried_balance",
+        "perk:dashpass",
+        "perk:petro_canada_savings",
+        "redemption_style",
+        "additional_cards",
+    ],
+    "rbc_cash_back_mastercard": [
+        "spend:grocery",
+        "spend:gas",
+        "spend:transit",
+        "spend:everything_else",
+        "spend:foreign_currency",
+        "carried_balance",
+        "perk:petro_canada_savings",
+        "perk:dashpass",
+    ],
+    "rbc_cash_back_preferred_world_elite_mastercard": [
+        "spend:grocery",
+        "spend:dining",
+        "spend:gas",
+        "spend:transit",
+        "spend:streaming",
+        "spend:everything_else",
+        "spend:foreign_currency",
+        "carried_balance",
+        "perk:dashpass",
+        "perk:petro_canada_savings",
+        "perk:mastercard_travel_pass",
+        "additional_cards",
+    ],
+    "wealthsimple_visa_infinite_plus": [
+        "spend:everything_else",
+        "spend:foreign_currency",
+        "carried_balance",
+        "waiver:assets_100k",
+        "waiver:direct_deposit_4k",
+    ],
 }
+
 
 def test_real_card_driver_ids(real_cards):
     for card_id, ids in EXPECTED_IDS.items():
         assert [d.id for d in build_drivers(real_cards[card_id])] == ids
 
+
 def test_kinds_refs_units(real_cards):
     by_id = {d.id: d for d in build_drivers(real_cards["rbc_avion_visa_infinite"])}
-    assert (by_id["spend:foreign_currency"].kind, by_id["spend:foreign_currency"].ref) == ("foreign_spend", "foreign_currency")
-    assert by_id["carried_balance"].ref is None and by_id["carried_balance"].plausible_range == BALANCE_RANGE
-    assert by_id["perk:dashpass"].plausible_range == Range(low=0, typical=Decimal("0.5"), high=1, unit="chance")
+    assert (by_id["spend:foreign_currency"].kind, by_id["spend:foreign_currency"].ref) == (
+        "foreign_spend",
+        "foreign_currency",
+    )
+    assert (
+        by_id["carried_balance"].ref is None
+        and by_id["carried_balance"].plausible_range == BALANCE_RANGE
+    )
+    assert by_id["perk:dashpass"].plausible_range == Range(
+        low=0, typical=Decimal("0.5"), high=1, unit="chance"
+    )
     pv = real_cards["rbc_avion_visa_infinite"].points_program.cents_per_point
     rs = by_id["redemption_style"].plausible_range
     assert (rs.low, rs.typical, rs.high, rs.unit) == (pv.low, pv.mid, pv.high, "cents_per_point")
-    assert by_id["spend:everything_else"].plausible_range == everything_else_range(real_cards["rbc_avion_visa_infinite"])
+    assert by_id["spend:everything_else"].plausible_range == everything_else_range(
+        real_cards["rbc_avion_visa_infinite"]
+    )
+
 
 def test_questions_start_blank(real_cards):
     assert all(d.question == "" for c in real_cards.values() for d in build_drivers(c))
 
+
 def test_no_foreign_driver_without_fx_fee_or_foreign_rule():
     assert "spend:foreign_currency" not in [d.id for d in build_drivers(make_card())]
 
+
 def test_chosen_options_get_spend_drivers():
-    card = make_card(chosen_categories=[{"choose": 1, "options": ["dining", "gas"], "rate": 3,
-        "rate_unit": "percent", "cap": None, "rate_after_cap": None}])
-    assert [d.id for d in build_drivers(card)][:3] == ["spend:everything_else", "spend:dining", "spend:gas"]
+    card = make_card(
+        chosen_categories=[
+            {
+                "choose": 1,
+                "options": ["dining", "gas"],
+                "rate": 3,
+                "rate_unit": "percent",
+                "cap": None,
+                "rate_after_cap": None,
+            }
+        ]
+    )
+    assert [d.id for d in build_drivers(card)][:3] == [
+        "spend:everything_else",
+        "spend:dining",
+        "spend:gas",
+    ]
+
 
 def test_cash_back_card_has_no_redemption_style_and_free_extra_cards_no_driver():
     ids = [d.id for d in build_drivers(make_card())]
