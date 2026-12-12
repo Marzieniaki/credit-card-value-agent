@@ -1,0 +1,126 @@
+{
+  "card_id": "cibc_aventura_visa_infinite",
+  "card_last_verified": "2026-12-11",
+  "drivers": [
+    {
+      "id": "spend:grocery",
+      "kind": "spend_category",
+      "ref": "grocery",
+      "question": "In an average month, how much do you spend in Canadian dollars at grocery stores?",
+      "plausible_range": {
+        "low": "200",
+        "typical": "600",
+        "high": "1500",
+        "unit": "dollars_per_month"
+      }
+    },
+    {
+      "id": "spend:gas",
+      "kind": "spend_category",
+      "ref": "gas",
+      "question": "In an average month, how much do you spend in Canadian dollars at gas stations and EV charging?",
+      "plausible_range": {
+        "low": "0",
+        "typical": "200",
+        "high": "600",
+        "unit": "dollars_per_month"
+      }
+    },
+    {
+      "id": "spend:drugstore",
+      "kind": "spend_category",
+      "ref": "drugstore",
+      "question": "In an average month, how much do you spend in Canadian dollars at drugstores?",
+      "plausible_range": {
+        "low": "0",
+        "typical": "50",
+        "high": "300",
+        "unit": "dollars_per_month"
+      }
+    },
+    {
+      "id": "spend:everything_else",
+      "kind": "spend_category",
+      "ref": "everything_else",
+      "question": "In an average month, how much do you spend in Canadian dollars on everything else, like dining, transit, travel, bills, entertainment and streaming?",
+      "plausible_range": {
+        "low": "200",
+        "typical": "1580",
+        "high": "6400",
+        "unit": "dollars_per_month"
+      }
+    },
+    {
+      "id": "spend:foreign_currency",
+      "kind": "foreign_spend",
+      "ref": "foreign_currency",
+      "question": "In an average month, how much do you spend in Canadian dollars on purchases charged in a foreign currency, such as abroad or on foreign websites?",
+      "plausible_range": {
+        "low": "0",
+        "typical": "100",
+        "high": "1000",
+        "unit": "dollars_per_month"
+      }
+    },
+    {
+      "id": "carried_balance",
+      "kind": "carried_balance",
+      "ref": null,
+      "question": "How much of your card balance do you usually leave unpaid after the due date, in Canadian dollars?",
+      "plausible_range": {
+        "low": "0",
+        "typical": "0",
+        "high": "5000",
+        "unit": "dollars"
+      }
+    },
+    {
+      "id": "perk:airport_lounge_visits",
+      "kind": "perk_use",
+      "ref": "airport_lounge_visits",
+      "question": "Would you actually use the Visa Airport Companion Program's 4 complimentary airport lounge visits per year?",
+      "plausible_range": {
+        "low": "0",
+        "typical": "0.45",
+        "high": "1",
+        "unit": "chance"
+      }
+    },
+    {
+      "id": "perk:nexus_rebate",
+      "kind": "perk_use",
+      "ref": "nexus_rebate",
+      "question": "Would you actually apply for NEXUS and charge the fee to this card to get the NEXUS application fee rebate?",
+      "plausible_range": {
+        "low": "0",
+        "typical": "0.25",
+        "high": "1",
+        "unit": "chance"
+      }
+    },
+    {
+      "id": "redemption_style",
+      "kind": "redemption_style",
+      "ref": null,
+      "question": "How would you use your points: flights on the airline rewards chart, other travel bookings, or paying your balance and shopping?",
+      "plausible_range": {
+        "low": "0.5",
+        "typical": "1",
+        "high": "2.28",
+        "unit": "cents_per_point"
+      }
+    },
+    {
+      "id": "additional_cards",
+      "kind": "additional_cards",
+      "ref": null,
+      "question": "How many extra cards would you add to this account for other people, such as a partner or family member?",
+      "plausible_range": {
+        "low": "0",
+        "typical": "0",
+        "high": "3",
+        "unit": "cards"
+      }
+    }
+  ]
+}

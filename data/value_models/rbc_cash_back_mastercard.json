@@ -1,0 +1,102 @@
+{
+  "card_id": "rbc_cash_back_mastercard",
+  "card_last_verified": "2026-12-11",
+  "drivers": [
+    {
+      "id": "spend:grocery",
+      "kind": "spend_category",
+      "ref": "grocery",
+      "question": "In an average month, how much do you spend in Canadian dollars at grocery stores and supermarkets (not other stores that happen to sell groceries)?",
+      "plausible_range": {
+        "low": "200",
+        "typical": "600",
+        "high": "1500",
+        "unit": "dollars_per_month"
+      }
+    },
+    {
+      "id": "spend:gas",
+      "kind": "spend_category",
+      "ref": "gas",
+      "question": "In an average month, how much do you spend in Canadian dollars on gas and EV charging?",
+      "plausible_range": {
+        "low": "0",
+        "typical": "200",
+        "high": "600",
+        "unit": "dollars_per_month"
+      }
+    },
+    {
+      "id": "spend:transit",
+      "kind": "spend_category",
+      "ref": "transit",
+      "question": "In an average month, how much do you spend in Canadian dollars on commuter transit, taxis and rideshare?",
+      "plausible_range": {
+        "low": "0",
+        "typical": "100",
+        "high": "300",
+        "unit": "dollars_per_month"
+      }
+    },
+    {
+      "id": "spend:everything_else",
+      "kind": "spend_category",
+      "ref": "everything_else",
+      "question": "In an average month, how much do you spend in Canadian dollars on everything else, like dining, travel, bills, drugstores, entertainment and streaming?",
+      "plausible_range": {
+        "low": "200",
+        "typical": "1530",
+        "high": "6400",
+        "unit": "dollars_per_month"
+      }
+    },
+    {
+      "id": "spend:foreign_currency",
+      "kind": "foreign_spend",
+      "ref": "foreign_currency",
+      "question": "In an average month, how much do you spend in foreign currencies, in Canadian dollars, such as purchases abroad or on non-Canadian websites?",
+      "plausible_range": {
+        "low": "0",
+        "typical": "100",
+        "high": "1000",
+        "unit": "dollars_per_month"
+      }
+    },
+    {
+      "id": "carried_balance",
+      "kind": "carried_balance",
+      "ref": null,
+      "question": "How much of your credit card balance do you usually leave unpaid after the due date, in Canadian dollars?",
+      "plausible_range": {
+        "low": "0",
+        "typical": "0",
+        "high": "5000",
+        "unit": "dollars"
+      }
+    },
+    {
+      "id": "perk:petro_canada_savings",
+      "kind": "perk_use",
+      "ref": "petro_canada_savings",
+      "question": "Would you actually use the Petro-Canada fuel savings by linking the card to Petro-Points and filling up at Petro-Canada?",
+      "plausible_range": {
+        "low": "0",
+        "typical": "0.4",
+        "high": "1",
+        "unit": "chance"
+      }
+    },
+    {
+      "id": "perk:dashpass",
+      "kind": "perk_use",
+      "ref": "dashpass",
+      "question": "Would you actually use the Complimentary DashPass for 6 months of $0 delivery fees on eligible DoorDash orders?",
+      "plausible_range": {
+        "low": "0",
+        "typical": "0.35",
+        "high": "1",
+        "unit": "chance"
+      }
+    }
+  ]
+}
