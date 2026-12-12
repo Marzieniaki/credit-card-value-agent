@@ -93,7 +93,7 @@
       "mid": 1.0,
       "high": 2.28
     },
-    "valuation_basis": "Assumptions. high = CIBC's own example of up to $800 of airfare for 35,000 points on the Aventura Airline Rewards Chart (about 2.28 cents); mid = 1 cent for other travel bookings; low = 0.5 cents for paying the balance or shopping with points, whose conversion ratio CIBC does not publish."
+    "valuation_basis": "high = CIBC's own example of up to $800 of airfare for 35,000 points on the Aventura Airline Rewards Chart (about 2.28 cents); mid = 1 cent for other travel bookings; low = 0.5 cents for paying the balance or shopping with points, whose conversion ratio CIBC does not publish."
   },
   "signup_bonuses": [
     {

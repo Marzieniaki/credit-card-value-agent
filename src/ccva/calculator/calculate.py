@@ -21,7 +21,7 @@ from ccva.calculator.offers import OfferLine, bonus_lines, intro_lines
 from ccva.cards import freshness
 from ccva.cards.schema import CardRecord
 
-ZERO_RANGE = MoneyRange.flat(Decimal(0))
+ZERO_RANGE = MoneyRange.flat(Decimal("0.00"))
 
 ASSUME_EVEN = (
     "Assumes spending is spread evenly through the year, with no seasonal or one-off big purchases."
@@ -115,8 +115,8 @@ def _assumptions(
         cents = card.points_program.cents_per_point
         assumptions.append(
             f"Points are turned into dollars at our point values: {cents.low} / {cents.mid} / "
-            f"{cents.high} cents each (low / mid / high), based on "
-            f"{card.points_program.valuation_basis}."
+            f"{cents.high} cents each (low / mid / high). How we chose them: "
+            f"{card.points_program.valuation_basis.strip().rstrip('.')}."
         )
     if any(offer.units > 0 for offer in offers):
         assumptions.append(ASSUME_ELIGIBLE)
