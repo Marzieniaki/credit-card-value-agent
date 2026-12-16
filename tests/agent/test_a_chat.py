@@ -134,3 +134,33 @@ def test_stale_card_refused():
         today=date(2027, 7, 1),
     )
     assert code == 1 and "2026-12-11" in term.text
+
+
+class _Interrupting(FakeClient):
+    def _stream(self, **kwargs):
+        raise KeyboardInterrupt
+
+
+def test_ctrl_c_during_reply_stops_the_reply_not_the_chat():
+    # review #3
+    term = Terminal(["hello", "quit"])
+    code = _load().main(
+        [],
+        client_factory=lambda: _Interrupting([]),
+        input_fn=term.input,
+        print_fn=term.print,
+        today=TODAY,
+    )
+    assert code == 0 and "Stopped" in term.text and "Tokens used" in term.text
+
+
+def test_cache_writes_counted():
+    # review #7
+    usage = {
+        "input_tokens": 100,
+        "output_tokens": 20,
+        "cache_creation_input_tokens": 3000,
+        "cache_read_input_tokens": 0,
+    }
+    code, term, _ = _run(["hello", "quit"], [Turn([text("hi")], usage=usage)])
+    assert "3000 written to cache" in term.text

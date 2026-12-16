@@ -60,12 +60,19 @@ def main(
     client = client_factory()
     print_fn(NOTICE)
 
-    totals = {"input_tokens": 0, "output_tokens": 0, "cache_read_input_tokens": 0}
+    totals = {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0,
+    }
     session = None
 
     def say(user_text: str) -> None:
         try:
             run_turn(session, user_text, client, on_text=lambda t: print_fn(t, end="", flush=True))
+        except KeyboardInterrupt:  # Ctrl-C stops this reply, not the chat
+            print_fn("\nStopped.")
         except Exception as exc:  # the API failed; keep the chat alive
             print_fn(f"\nThe API call failed ({type(exc).__name__}). Try again, or type restart.")
         print_fn("")
@@ -95,7 +102,8 @@ def main(
                 totals[key] += session.tokens[key]
             print_fn(
                 f"Tokens used: {totals['input_tokens']} input, {totals['output_tokens']} output "
-                f"({totals['cache_read_input_tokens']} input read from cache)."
+                f"(input: {totals['cache_read_input_tokens']} read from cache, "
+                f"{totals['cache_creation_input_tokens']} written to cache)."
             )
             return 0
         if line.lower() == "restart":

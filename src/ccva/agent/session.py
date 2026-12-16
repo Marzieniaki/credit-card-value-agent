@@ -175,8 +175,7 @@ class Session:
     def open_card(self, card_id: str) -> dict:
         if self.card_id is not None and card_id != self.card_id:
             raise AgentError(
-                f"This conversation is about {self.card_id}; it can cover only one card. "
-                "The person can type restart to start over with another card."
+                f"This conversation is about {self.card_id}; it can cover only one card."
             )
         if card_id not in self.cards or card_id not in self.models:
             raise AgentError(f"No card with id {card_id!r}. Use lookup_card to find the id.")

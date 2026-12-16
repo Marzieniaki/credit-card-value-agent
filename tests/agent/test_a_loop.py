@@ -323,3 +323,7 @@ def test_no_api_key_needed(monkeypatch):
 def test_package_never_mentions_anthropic(folder):
     for path in Path(ROOT / "src" / "ccva" / folder).glob("*.py"):
         assert "anthropic" not in path.read_text(encoding="utf-8").lower(), path
+
+
+def test_prompt_does_not_promise_another_card_on_restart():
+    assert "another card" not in SYSTEM_PROMPT

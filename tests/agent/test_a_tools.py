@@ -113,3 +113,23 @@ def test_dispatch_end_to_end():
     assert "stop" in out
     out, err = run_tool(s, "calculate", {})
     assert not err and set(out["ranges"]) == {"year1", "year2_plus"}
+
+
+def test_unexpected_tool_failure_becomes_error_result(monkeypatch):
+    # review #2: any exception must still give a result, or the history loses a tool_result
+    s = session_for()
+
+    def broken(card_id):
+        raise ZeroDivisionError("boom")
+
+    monkeypatch.setattr(s, "open_card", broken)
+    out, err = run_tool(s, "get_value_model", {"card_id": AVION})
+    assert err and "ZeroDivisionError" in out["error"]
+
+
+def test_second_card_message_does_not_promise_restart():
+    # review #4: restart in the chat reopens the same --card, so do not promise another card
+    out, err = run_tool(
+        session_for(AVION), "get_value_model", {"card_id": "rbc_cash_back_mastercard"}
+    )
+    assert err and "restart" not in out["error"]

@@ -132,3 +132,5 @@ def run_tool(session: Session, name: str, raw_input) -> tuple[dict, bool]:
         return run(session, tool_input), False
     except (AgentError, AnswerError) as exc:
         return {"error": str(exc)}, True
+    except Exception as exc:  # a bug must not leave a tool call without its result
+        return {"error": f"The tool failed unexpectedly ({type(exc).__name__})."}, True
