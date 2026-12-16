@@ -5,7 +5,7 @@ Design: docs/superpowers/specs/2026-12-16-question-selection-design.md
 
 from ccva.questions.answers import AnswerError, Answers, check_answers
 from ccva.questions.decide import MAX_QUESTIONS, Decision, decide, next_question
-from ccva.questions.value_range import net_value_range
+from ccva.questions.value_range import net_value_range, result_range
 
 __all__ = [
     "MAX_QUESTIONS",
@@ -16,4 +16,5 @@ __all__ = [
     "decide",
     "net_value_range",
     "next_question",
+    "result_range",
 ]

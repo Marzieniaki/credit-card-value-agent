@@ -66,18 +66,22 @@ def model_for(card: CardRecord, chance: str = "0.5") -> ValueModel:
     return ValueModel(card_id=card.id, card_last_verified=card.last_verified, drivers=drivers)
 
 
-def brute_force_range(card, model, answers, today):
-    """Referee: min and max value over every combination of low/high ends of the unknowns."""
+def brute_force_range(
+    card, model, answers, today, year="year2_plus", low_level="mid", high_level="mid"
+):
+    """Referee: over every combination of low/high ends of the unknowns, the minimum value at
+    `low_level` and the maximum value at `high_level`, for the given year."""
     from itertools import product
 
     from ccva.questions.evaluate import typical_values, value_at
 
     base = typical_values(model) | dict(answers.known)
     unknown = [d for d in model.drivers if d.id not in answers.known]
-    results = []
+    lows, highs = [], []
     for ends in product(("low", "high"), repeat=len(unknown)):
         values = dict(base)
         for d, end in zip(unknown, ends, strict=True):
             values[d.id] = getattr(d.plausible_range, end)
-        results.append(value_at(card, model, values, today))
-    return min(results), max(results)
+        lows.append(value_at(card, model, values, today, year, low_level))
+        highs.append(value_at(card, model, values, today, year, high_level))
+    return min(lows), max(highs)
