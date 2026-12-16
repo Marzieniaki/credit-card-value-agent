@@ -147,12 +147,13 @@ A value model lists **drivers**. A driver is one unknown about the user that cha
 - `ccva.value_model.ValueModel`: a Pydantic model with `card_id`, `card_last_verified` and `drivers: list[Driver]`.
 - `Driver` fields:
   - `id`
-  - `kind`: one of `spend_category`, `signup_bonus_reachable`, `fee_waiver`, `perk_use`, `foreign_spend`, `carried_balance`, `redemption_style`
-  - `ref`: the category, perk or fee-waiver ID in the card record
+  - `kind`: one of `spend_category`, `foreign_spend`, `carried_balance`, `perk_use`, `fee_waiver`, `redemption_style`, `additional_cards` (no `signup_bonus_reachable`: the calculator decides from the spending answers whether a bonus is reached)
+  - `ref`: the category, perk or fee-waiver ID in the card record; empty for `carried_balance`, `redemption_style` and `additional_cards`
   - `question`: the wording of the question
   - `plausible_range`: `low`, `typical` and `high`, in a stated `unit`
 - `ccva.value_model.validate_value_model(model: ValueModel, card: CardRecord) -> ValueModel`: raises `ValueModelError` if any rule below fails.
-- `ccva.value_model.draft_value_model(card: CardRecord, client) -> ValueModel`: asks Claude, using structured output with the JSON schema that Pydantic generates from `ValueModel`.
+- `ccva.value_model.build_drivers(card: CardRecord) -> list[Driver]`: the full driver list, built by code from the card record.
+- `ccva.value_model.draft_value_model(card: CardRecord, client) -> ValueModel`: asks Claude, using structured output, to word each driver's question and to guess how likely a "yes" is for perk and fee-waiver drivers; code merges the answer into the built drivers and validates it.
 
 **Validation rules**
 - Every `ref` exists in the card record. An unknown category or perk is rejected.
@@ -161,7 +162,7 @@ A value model lists **drivers**. A driver is one unknown about the user that cha
 - No driver repeats a `ref`.
 - `card_last_verified` matches the card record. If the card is re-verified, its value model must be generated again.
 
-**Approach:** value models are generated once per card by a script (`scripts/draft_value_models.py`). Each one is checked by a person and committed to `data/value_models/`. At run time the app loads the committed file, so it costs nothing and gives the same result every time.
+**Approach** (design: [specs/2026-12-11-value-model-design.md](superpowers/specs/2026-12-11-value-model-design.md)): code builds the list of drivers, so none can be missing or invented; Claude writes only the questions and the yes-likelihoods; spending and balance ranges come from one shared table. Value models are generated once per card by a script (`scripts/draft_value_models.py`). Each one is checked by a person and committed to `data/value_models/`. At run time the app loads the committed file, so it costs nothing and gives the same result every time.
 
 **Acceptance criteria**
 - Tests reject hand-made bad models: an unknown category, an invented perk, an out-of-range rate or spend, a missing driver, and a stale `card_last_verified`.

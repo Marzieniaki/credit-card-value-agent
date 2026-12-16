@@ -1,0 +1,102 @@
+{
+  "card_id": "rbc_avion_visa_infinite",
+  "card_last_verified": "2026-12-11",
+  "drivers": [
+    {
+      "id": "spend:travel",
+      "kind": "spend_category",
+      "ref": "travel",
+      "question": "In an average month, how much do you spend in Canadian dollars on travel (airlines, hotels, tour operators, cruise lines, travel agencies, car rentals), not counting foreign-currency purchases?",
+      "plausible_range": {
+        "low": "0",
+        "typical": "150",
+        "high": "1000",
+        "unit": "dollars_per_month"
+      }
+    },
+    {
+      "id": "spend:everything_else",
+      "kind": "spend_category",
+      "ref": "everything_else",
+      "question": "In an average month, how much do you spend in Canadian dollars on everything else (groceries, dining, gas, bills, etc.), not counting travel or foreign-currency purchases?",
+      "plausible_range": {
+        "low": "400",
+        "typical": "2280",
+        "high": "7800",
+        "unit": "dollars_per_month"
+      }
+    },
+    {
+      "id": "spend:foreign_currency",
+      "kind": "foreign_spend",
+      "ref": "foreign_currency",
+      "question": "In an average month, how much do you spend on purchases charged in a foreign currency, in Canadian dollars, not counted in any other question?",
+      "plausible_range": {
+        "low": "0",
+        "typical": "100",
+        "high": "1000",
+        "unit": "dollars_per_month"
+      }
+    },
+    {
+      "id": "carried_balance",
+      "kind": "carried_balance",
+      "ref": null,
+      "question": "How much of your card balance do you usually leave unpaid after the due date, in dollars?",
+      "plausible_range": {
+        "low": "0",
+        "typical": "0",
+        "high": "5000",
+        "unit": "dollars"
+      }
+    },
+    {
+      "id": "perk:dashpass",
+      "kind": "perk_use",
+      "ref": "dashpass",
+      "question": "Would you actually use the Complimentary DashPass ($0 delivery fees on eligible DoorDash orders for 12 months)?",
+      "plausible_range": {
+        "low": "0",
+        "typical": "0.4",
+        "high": "1",
+        "unit": "chance"
+      }
+    },
+    {
+      "id": "perk:petro_canada_savings",
+      "kind": "perk_use",
+      "ref": "petro_canada_savings",
+      "question": "Would you actually use the Petro-Canada fuel savings by linking the card and buying fuel at Petro-Canada?",
+      "plausible_range": {
+        "low": "0",
+        "typical": "0.45",
+        "high": "1",
+        "unit": "chance"
+      }
+    },
+    {
+      "id": "redemption_style",
+      "kind": "redemption_style",
+      "ref": null,
+      "question": "How would you use your points: flights on RBC's air travel chart, travel booked through RBC at a fixed rate, or paying down your card balance?",
+      "plausible_range": {
+        "low": "0.5",
+        "typical": "1",
+        "high": "2.33",
+        "unit": "cents_per_point"
+      }
+    },
+    {
+      "id": "additional_cards",
+      "kind": "additional_cards",
+      "ref": null,
+      "question": "How many extra cards would you add to this account for other people, such as a partner or family member?",
+      "plausible_range": {
+        "low": "0",
+        "typical": "0",
+        "high": "3",
+        "unit": "cards"
+      }
+    }
+  ]
+}
