@@ -203,9 +203,11 @@ A value model lists **drivers**. A driver is one unknown about the user that cha
 | Tool | Input | Output |
 |---|---|---|
 | `lookup_card` | card name or ID | card record and its freshness, or a list of close matches |
-| `get_value_model` | card ID | validated value model |
-| `record_answer` | driver ID, value or "unknown" | updated answers and the next question (from Phase 4), or "stop" |
-| `calculate` | card ID | the full `ValueResult` from Phase 2 for the current answers |
+| `get_value_model` | card ID | opens the card (one per conversation; a stale card is refused), its questions and the first question |
+| `record_answer` | driver ID, value or "unknown" | the next question (from Phase 4), or "stop" with the verdict |
+| `calculate` | none | after "stop": the verdict, a range for year 1 and for year 2+, the full `ValueResult` for the filled-in answers, every assumption and warning |
+
+**Strict interview (as built):** code accepts an answer only to the question it asked last, at most 8 questions, and answers cannot change after the result (`restart` in the terminal chat starts a fresh conversation). If the person does not know their unpaid balance and the card would be worth it when paid in full, the verdict is "worth it if you pay your balance in full each month". Design: [the Phase 5 spec](superpowers/specs/2026-12-16-agent-design.md). Terminal chat: `uv run --env-file .env python scripts/chat.py [--card ID]` (paid API).
 
 **Rules for the agent (system prompt plus checks in code)**
 - Cite only facts in the card record and tool results. Label every figure *user-given*, *card term* or *assumption*.
