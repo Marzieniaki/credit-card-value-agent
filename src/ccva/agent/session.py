@@ -31,6 +31,18 @@ def _number(value) -> Decimal | None:
     return Decimal(str(value))
 
 
+def card_summary(card: CardRecord, today: date) -> dict:
+    return {
+        "id": card.id,
+        "name": card.name,
+        "issuer": card.issuer,
+        "fee": f"{money(card.card_fee.amount)} {card.card_fee.period}",
+        "last_verified": card.last_verified.isoformat(),
+        "freshness": freshness(card, today),
+        "sources": [s.url for s in card.sources],
+    }
+
+
 class Session:
     def __init__(
         self,
@@ -72,16 +84,7 @@ class Session:
         raise AgentError(f"{driver_id}: no such question for {self.card.id}.")
 
     def card_summary(self) -> dict:
-        card = self.card
-        return {
-            "id": card.id,
-            "name": card.name,
-            "issuer": card.issuer,
-            "fee": f"{money(card.card_fee.amount)} {card.card_fee.period}",
-            "last_verified": card.last_verified.isoformat(),
-            "freshness": freshness(card, self.today),
-            "sources": [s.url for s in card.sources],
-        }
+        return card_summary(self.card, self.today)
 
     def answer_form(self, d: Driver) -> str:
         r = d.plausible_range
