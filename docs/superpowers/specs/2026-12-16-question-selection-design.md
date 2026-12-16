@@ -52,8 +52,8 @@ Phase 5's agent calls this after every answer. It never chooses questions itself
 
 ```python
 class Answers:  # Pydantic, frozen, extra="forbid"
-    known: dict[str, Decimal]      # driver id -> the answer, in the driver's unit
-    dont_know: frozenset[str]      # driver ids answered "I don't know"
+    known: dict[str, Decimal]  # driver id -> the answer, in the driver's unit
+    dont_know: frozenset[str]  # driver ids answered "I don't know"
 ```
 
 - Spend and balance: dollars. A real answer may be outside the plausible range (someone can spend $3,000 on groceries); it only has to be within the value model's bounds (spend 0–20,000 a month, balance 0–50,000).
@@ -91,8 +91,8 @@ With no unknowns left, low = mid = high = the calculator's `year2_plus.mid` for 
 ```python
 class Decision:  # Pydantic, frozen
     status: Literal["ask", "worth_it", "not_worth_it", "depends"]
-    driver: Driver | None          # set only when status == "ask"
-    value_range: MoneyRange        # net_value_range at this point
+    driver: Driver | None  # set only when status == "ask"
+    value_range: MoneyRange  # net_value_range at this point
 ```
 
 `decide(card, model, answers, asked: int, today) -> Decision`, following PLAN.md:
