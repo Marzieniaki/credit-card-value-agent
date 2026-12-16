@@ -62,6 +62,12 @@ class Session:
         self.conditional = False
         self.finished = False
         self.messages: list = []
+        self.tokens = {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+        }
         if card_id is not None:
             self.open_card(card_id)
 
