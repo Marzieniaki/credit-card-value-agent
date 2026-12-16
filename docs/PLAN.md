@@ -173,14 +173,16 @@ A value model lists **drivers**. A driver is one unknown about the user that cha
 
 **Deliverable:** code that decides the next question, or decides to stop.
 
-**Interfaces produced**
-- `ccva.questions.Answers`: known values by driver ID; "I don't know" keeps the plausible range and marks it as an assumption.
-- `ccva.questions.net_value_range(card, model, answers) -> MoneyRange`: the year 2+ net value with every unknown spread across its plausible range.
-- `ccva.questions.next_question(card, model, answers, asked: int) -> Driver | None`
+**Interfaces produced** (design: [specs/2026-12-16-question-selection-design.md](superpowers/specs/2026-12-16-question-selection-design.md))
+- `ccva.questions.Answers`: known values by driver ID, in the driver's unit (yes/no as 1 or 0, redemption style as the chosen level's cents value), plus the drivers answered "I don't know", which keep their plausible range and are reported as assumptions.
+- `ccva.questions.check_answers(model, answers) -> Answers`: raises `AnswerError` naming the driver if an answer does not fit.
+- `ccva.questions.net_value_range(card, model, answers, today) -> MoneyRange`: the year 2+ net value (calculator `mid`, so perks count at their midpoint value) with every unknown at its worst case (`low`), typical (`mid`) and best case (`high`). A yes/no driver at a typical chance counts as an expected value.
+- `ccva.questions.decide(card, model, answers, asked, today) -> Decision`: `status` is `ask`, `worth_it`, `not_worth_it` or `depends`, with the driver to ask and the value range.
+- `ccva.questions.next_question(card, model, answers, asked, today) -> Driver | None`
 
 **Algorithm**
 1. Compute the net value range with each unknown at its worst and best case.
-2. If the whole range is above zero or below zero, the verdict is clear. Stop.
+2. If the worst case is above zero (`worth_it`) or the best case is at or below zero (`not_worth_it`), the verdict is clear. Stop.
 3. If 8 questions have been asked, stop and report "Depends on your answers", with the range.
 4. Otherwise, for each unknown driver, compute its **swing**: net value with that driver at `high` minus net value at `low`, others at `typical`.
 5. Ask the driver with the largest swing whose own range crosses break-even. If none crosses on its own, ask the one with the largest swing.

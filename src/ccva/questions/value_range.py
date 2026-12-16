@@ -58,7 +58,7 @@ def driver_swings(
     return swings
 
 
-def _range_from(
+def range_from_swings(
     card: CardRecord, model: ValueModel, answers: Answers, swings: list[Swing], today: date
 ) -> MoneyRange:
     base = _base(model, answers)
@@ -81,4 +81,4 @@ def net_value_range(
     """Year 2+ net value: low = worst case, mid = unknowns at typical, high = best case."""
     check_answers(model, answers)
     swings = driver_swings(card, model, answers, today)
-    return _range_from(card, model, answers, swings, today)
+    return range_from_swings(card, model, answers, swings, today)
