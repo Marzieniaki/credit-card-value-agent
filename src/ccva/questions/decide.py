@@ -28,8 +28,9 @@ class Decision(BaseModel):
 
 def choose_driver(swings: list[Swing], askable: set[str]) -> Driver | None:
     """The crossing swing with the largest size, else the largest swing; ties go to the
-    earliest in `swings`. Only drivers whose id is in `askable` are considered."""
-    candidates = [s for s in swings if s.driver.id in askable]
+    earliest in `swings`. Only drivers whose id is in `askable` are considered, and never one
+    whose swing is 0: its answer cannot change the value, so asking it would waste a question."""
+    candidates = [s for s in swings if s.driver.id in askable and s.size > 0]
     if not candidates:
         return None
     crossing = [s for s in candidates if s.crosses]

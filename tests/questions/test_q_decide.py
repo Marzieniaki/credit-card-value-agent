@@ -167,3 +167,19 @@ def test_decision_is_frozen(real_cards, real_models):
     except Exception:
         return
     raise AssertionError("Decision should be frozen")
+
+
+def test_zero_swing_driver_is_never_asked(real_cards, real_models):
+    # Wealthsimple: foreign spend earns 0 % and has no FX fee, so its swing is exactly 0.
+    # With everything else "don't know", asking it would waste a question: stop instead.
+    ws = "wealthsimple_visa_infinite_plus"
+    m = real_models[ws]
+    others = frozenset(d.id for d in m.drivers if d.id != "spend:foreign_currency")
+    d = decide(real_cards[ws], m, Answers(dont_know=others), 4, TODAY)
+    assert (d.status, d.driver) == ("depends", None)
+
+
+def test_choose_skips_zero_swings(real_models):
+    a, b = _drivers(real_models, 2)
+    assert choose_driver([_swing(a, 7, 7), _swing(b, 7, 7)], {a.id, b.id}) is None
+    assert choose_driver([_swing(a, 0, 0), _swing(b, 10, 20)], {a.id, b.id}) == b
