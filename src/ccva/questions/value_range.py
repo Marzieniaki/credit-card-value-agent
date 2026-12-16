@@ -1,0 +1,84 @@
+"""Worst case, best case and each unknown driver's swing (design: approach A).
+
+Each unknown driver is tried at its low and high end with the others at typical. That tells
+which end is bad and which is good; worst = every unknown at its bad end, best = at its good
+end. Tests check this against every combination of ends on all real cards.
+"""
+
+from datetime import date
+from decimal import Decimal
+
+from pydantic import BaseModel, ConfigDict
+
+from ccva.calculator import MoneyRange
+from ccva.cards.schema import CardRecord
+from ccva.questions.answers import Answers, check_answers
+from ccva.questions.evaluate import typical_values, value_at
+from ccva.value_model import Driver, ValueModel
+
+
+class Swing(BaseModel):
+    """The card's value with one driver at its low and its high end, others at typical."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    driver: Driver
+    v_low: Decimal
+    v_high: Decimal
+
+    @property
+    def size(self) -> Decimal:
+        return abs(self.v_high - self.v_low)
+
+    @property
+    def crosses(self) -> bool:
+        """True if the two values lie on different sides of zero (0 counts as not worth it)."""
+        return min(self.v_low, self.v_high) <= 0 < max(self.v_low, self.v_high)
+
+
+def unknown_drivers(model: ValueModel, answers: Answers) -> list[Driver]:
+    """Drivers without a known answer ("don't know" included), in value-model order."""
+    return [d for d in model.drivers if d.id not in answers.known]
+
+
+def _base(model: ValueModel, answers: Answers) -> dict[str, Decimal]:
+    return typical_values(model) | dict(answers.known)
+
+
+def driver_swings(
+    card: CardRecord, model: ValueModel, answers: Answers, today: date
+) -> list[Swing]:
+    base = _base(model, answers)
+    swings = []
+    for d in unknown_drivers(model, answers):
+        r = d.plausible_range
+        v_low = value_at(card, model, base | {d.id: r.low}, today)
+        v_high = value_at(card, model, base | {d.id: r.high}, today)
+        swings.append(Swing(driver=d, v_low=v_low, v_high=v_high))
+    return swings
+
+
+def _range_from(
+    card: CardRecord, model: ValueModel, answers: Answers, swings: list[Swing], today: date
+) -> MoneyRange:
+    base = _base(model, answers)
+    worst, best = dict(base), dict(base)
+    for s in swings:
+        r = s.driver.plausible_range
+        low_is_bad = s.v_low <= s.v_high
+        worst[s.driver.id] = r.low if low_is_bad else r.high
+        best[s.driver.id] = r.high if low_is_bad else r.low
+    return MoneyRange(
+        low=value_at(card, model, worst, today),
+        mid=value_at(card, model, base, today),
+        high=value_at(card, model, best, today),
+    )
+
+
+def net_value_range(
+    card: CardRecord, model: ValueModel, answers: Answers, today: date
+) -> MoneyRange:
+    """Year 2+ net value: low = worst case, mid = unknowns at typical, high = best case."""
+    check_answers(model, answers)
+    swings = driver_swings(card, model, answers, today)
+    return _range_from(card, model, answers, swings, today)
