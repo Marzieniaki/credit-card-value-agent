@@ -6,7 +6,7 @@
       "id": "spend:everything_else",
       "kind": "spend_category",
       "ref": "everything_else",
-      "question": "In an average month, how much do you spend in Canadian dollars on everything except foreign-currency purchases, including groceries, dining, gas, travel and bills?",
+      "question": "In an average month, how much do you spend in Canadian dollars on all purchases (groceries, dining, gas, bills, travel, etc.), not counting purchases charged in a foreign currency?",
       "plausible_range": {
         "low": "400",
         "typical": "2430",
@@ -18,7 +18,7 @@
       "id": "spend:foreign_currency",
       "kind": "foreign_spend",
       "ref": "foreign_currency",
-      "question": "In an average month, how much do you spend on purchases charged in a foreign currency (like US dollars), in Canadian dollars?",
+      "question": "In an average month, how much do you spend in Canadian dollars on purchases charged in a foreign currency, not counted in any other question?",
       "plausible_range": {
         "low": "0",
         "typical": "100",
@@ -30,7 +30,7 @@
       "id": "carried_balance",
       "kind": "carried_balance",
       "ref": null,
-      "question": "How much of your credit card balance do you usually leave unpaid after the due date?",
+      "question": "How much of your credit card balance do you usually leave unpaid after the due date, in dollars?",
       "plausible_range": {
         "low": "0",
         "typical": "0",
@@ -42,7 +42,7 @@
       "id": "waiver:assets_100k",
       "kind": "fee_waiver",
       "ref": "assets_100k",
-      "question": "Do you have at least $100,000 in individual net deposits or assets with Wealthsimple (joint accounts count, business accounts don't)?",
+      "question": "Do you have at least $100,000 in individual net deposits or assets with Wealthsimple (joint accounts count; business or corporate accounts do not)?",
       "plausible_range": {
         "low": "0",
         "typical": "0.35",
@@ -54,7 +54,7 @@
       "id": "waiver:direct_deposit_4k",
       "kind": "fee_waiver",
       "ref": "direct_deposit_4k",
-      "question": "Do you get at least $4,000 a month in direct deposits like pay, pension or government benefits into your own Wealthsimple chequing account?",
+      "question": "Do you get at least $4,000 a month in direct deposits (such as pay, pension or government benefits) into your own Wealthsimple chequing account?",
       "plausible_range": {
         "low": "0",
         "typical": "0.45",

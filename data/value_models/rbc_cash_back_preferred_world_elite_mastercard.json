@@ -6,7 +6,7 @@
       "id": "spend:grocery",
       "kind": "spend_category",
       "ref": "grocery",
-      "question": "In an average month, how much do you spend in Canadian dollars at grocery stores (supermarkets, not warehouse clubs or general retailers)?",
+      "question": "In an average month, how much do you spend in Canadian dollars at grocery stores, not counting purchases charged in a foreign currency?",
       "plausible_range": {
         "low": "200",
         "typical": "600",
@@ -18,7 +18,7 @@
       "id": "spend:dining",
       "kind": "spend_category",
       "ref": "dining",
-      "question": "In an average month, how much do you spend in Canadian dollars on restaurants, bars, fast food and food delivery (not liquor stores)?",
+      "question": "In an average month, how much do you spend in Canadian dollars on restaurants, bars, fast food and food delivery (not liquor stores), not counting foreign-currency purchases?",
       "plausible_range": {
         "low": "0",
         "typical": "200",
@@ -30,7 +30,7 @@
       "id": "spend:gas",
       "kind": "spend_category",
       "ref": "gas",
-      "question": "In an average month, how much do you spend in Canadian dollars on gas and EV charging?",
+      "question": "In an average month, how much do you spend in Canadian dollars on gas and EV charging, not counting purchases charged in a foreign currency?",
       "plausible_range": {
         "low": "0",
         "typical": "200",
@@ -42,7 +42,7 @@
       "id": "spend:transit",
       "kind": "spend_category",
       "ref": "transit",
-      "question": "In an average month, how much do you spend in Canadian dollars on rideshare and commuter transit?",
+      "question": "In an average month, how much do you spend in Canadian dollars on rideshare and commuter transit, not counting purchases charged in a foreign currency?",
       "plausible_range": {
         "low": "0",
         "typical": "100",
@@ -54,7 +54,7 @@
       "id": "spend:streaming",
       "kind": "spend_category",
       "ref": "streaming",
-      "question": "In an average month, how much do you spend in Canadian dollars on streaming services and digital gaming?",
+      "question": "In an average month, how much do you spend in Canadian dollars on streaming and digital gaming, not counting purchases charged in a foreign currency?",
       "plausible_range": {
         "low": "0",
         "typical": "30",
@@ -66,7 +66,7 @@
       "id": "spend:everything_else",
       "kind": "spend_category",
       "ref": "everything_else",
-      "question": "In an average month, how much else do you spend in Canadian dollars on the card, like bills, travel, drugstores and entertainment, not counting the categories already asked?",
+      "question": "In an average month, how much else do you spend in Canadian dollars (bills, travel, drugstore, etc.), not counting the categories above or foreign-currency purchases?",
       "plausible_range": {
         "low": "200",
         "typical": "1300",
@@ -78,7 +78,7 @@
       "id": "spend:foreign_currency",
       "kind": "foreign_spend",
       "ref": "foreign_currency",
-      "question": "In an average month, how much do you spend in foreign currencies (trips abroad or foreign websites), in Canadian dollars?",
+      "question": "In an average month, how much in Canadian dollars do you spend on purchases charged in a foreign currency, not counted in any other question?",
       "plausible_range": {
         "low": "0",
         "typical": "100",
@@ -102,7 +102,7 @@
       "id": "perk:dashpass",
       "kind": "perk_use",
       "ref": "dashpass",
-      "question": "Would you actually use the Complimentary DashPass for $0 delivery fees on eligible DoorDash orders for 12 months?",
+      "question": "Would you actually activate and use the Complimentary DashPass for $0 delivery fees on eligible DoorDash orders for 12 months?",
       "plausible_range": {
         "low": "0",
         "typical": "0.45",
@@ -126,7 +126,7 @@
       "id": "perk:mastercard_travel_pass",
       "kind": "perk_use",
       "ref": "mastercard_travel_pass",
-      "question": "Would you actually use Mastercard Travel Pass provided by DragonPass for airport lounge access, even if lounge visits may cost extra?",
+      "question": "Would you actually use Mastercard Travel Pass provided by DragonPass for airport lounge access, knowing lounge visits may not be free?",
       "plausible_range": {
         "low": "0",
         "typical": "0.3",
@@ -138,7 +138,7 @@
       "id": "additional_cards",
       "kind": "additional_cards",
       "ref": null,
-      "question": "How many extra cards would you add for other people, such as a partner or family member?",
+      "question": "How many extra cards would you add to this account for other people, such as a partner or family member?",
       "plausible_range": {
         "low": "0",
         "typical": "0",

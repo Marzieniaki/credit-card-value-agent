@@ -6,7 +6,7 @@
       "id": "spend:grocery",
       "kind": "spend_category",
       "ref": "grocery",
-      "question": "In an average month, how much do you spend in Canadian dollars at grocery stores?",
+      "question": "In an average month, how much do you spend in Canadian dollars at grocery stores, not counting purchases charged in a foreign currency?",
       "plausible_range": {
         "low": "200",
         "typical": "600",
@@ -18,7 +18,7 @@
       "id": "spend:gas",
       "kind": "spend_category",
       "ref": "gas",
-      "question": "In an average month, how much do you spend in Canadian dollars at gas stations and EV charging?",
+      "question": "In an average month, how much do you spend in Canadian dollars at gas stations and EV charging, not counting purchases charged in a foreign currency?",
       "plausible_range": {
         "low": "0",
         "typical": "200",
@@ -30,7 +30,7 @@
       "id": "spend:drugstore",
       "kind": "spend_category",
       "ref": "drugstore",
-      "question": "In an average month, how much do you spend in Canadian dollars at drugstores?",
+      "question": "In an average month, how much do you spend in Canadian dollars at drugstores, not counting purchases charged in a foreign currency?",
       "plausible_range": {
         "low": "0",
         "typical": "50",
@@ -42,7 +42,7 @@
       "id": "spend:everything_else",
       "kind": "spend_category",
       "ref": "everything_else",
-      "question": "In an average month, how much do you spend in Canadian dollars on everything else, like dining, transit, travel, bills, entertainment and streaming?",
+      "question": "In an average month, how much else do you spend in Canadian dollars (dining, bills, travel, etc.), excluding groceries, gas, drugstores and foreign-currency purchases?",
       "plausible_range": {
         "low": "200",
         "typical": "1580",
@@ -54,7 +54,7 @@
       "id": "spend:foreign_currency",
       "kind": "foreign_spend",
       "ref": "foreign_currency",
-      "question": "In an average month, how much do you spend in Canadian dollars on purchases charged in a foreign currency, such as abroad or on foreign websites?",
+      "question": "In an average month, how much do you spend, in Canadian dollars, on purchases charged in a foreign currency, not counted in any other question?",
       "plausible_range": {
         "low": "0",
         "typical": "100",
@@ -66,7 +66,7 @@
       "id": "carried_balance",
       "kind": "carried_balance",
       "ref": null,
-      "question": "How much of your card balance do you usually leave unpaid after the due date, in Canadian dollars?",
+      "question": "How much of your credit card balance do you usually leave unpaid after the due date, in dollars?",
       "plausible_range": {
         "low": "0",
         "typical": "0",
@@ -90,7 +90,7 @@
       "id": "perk:nexus_rebate",
       "kind": "perk_use",
       "ref": "nexus_rebate",
-      "question": "Would you actually apply for NEXUS and charge the fee to this card to get the NEXUS application fee rebate?",
+      "question": "Would you actually apply for NEXUS and charge the fee to this card to use the NEXUS application fee rebate?",
       "plausible_range": {
         "low": "0",
         "typical": "0.25",
@@ -102,7 +102,7 @@
       "id": "redemption_style",
       "kind": "redemption_style",
       "ref": null,
-      "question": "How would you use your points: flights on the airline rewards chart, other travel bookings, or paying your balance and shopping?",
+      "question": "How would you use your points: flights on CIBC's airline rewards chart, other travel bookings, or paying your balance or shopping with points?",
       "plausible_range": {
         "low": "0.5",
         "typical": "1",
@@ -114,7 +114,7 @@
       "id": "additional_cards",
       "kind": "additional_cards",
       "ref": null,
-      "question": "How many extra cards would you add to this account for other people, such as a partner or family member?",
+      "question": "How many extra cards would you add to your account for other people, such as a partner or family member?",
       "plausible_range": {
         "low": "0",
         "typical": "0",
