@@ -17,6 +17,7 @@ The agent is the part a person talks to. It interviews them about **one card**, 
 ## Non-goals
 
 - No web page or HTTP API (Phase 6). No saved sessions between program runs.
+- **Starting over is not a tool (my call, from the builder check).** `chat.py` has a `restart` command that creates a fresh `Session` (history stays append-only: a new object, nothing edited); Phase 6 will add a button. The prompt tells the person to type `restart` (or use the button) and never pretends to reset anything itself.
 - No changing answers after the result, no comparing cards (PROJECT.md non-goal), no approval predictions, no personal advice.
 - No evaluation harness or recorded live conversations (Phase 7).
 
@@ -40,6 +41,8 @@ The agent is the part a person talks to. It interviews them about **one card**, 
 
 - Approach **X**, **strict interview (A)**.
 - **Balance unknown → conditional verdict.** If the person answers "don't know" to the unpaid balance, code also checks the verdict as if they paid in full every month. If that verdict is `worth_it`, the interview stops with: "Worth it if you pay your balance in full each month. If you carry a balance, interest will likely outweigh the rewards." Otherwise questions continue as in Phase 4. (If the pay-in-full verdict were `not_worth_it`, Phase 4's best case already includes a zero balance, so the verdict would already be clear.)
+- **When the balance rule is checked (my call, from the builder check):** after **every** answer once the balance is "don't know", not only right after it. The builder ran the real Phase 4 code: right after the balance question the pay-in-full check is always still `ask`, but checked after each later answer it fires on every card after 2 to 6 questions.
+- **What the result shows when it fires (my call):** the headline range is the Phase 4 range **with the balance set to 0**, labelled "if you pay in full each month", so it never contradicts the verdict. Next to it, the warning and the worst case with the balance unknown (Phase 4's own range low end), labelled "if you carry a balance of up to $5,000".
 
 ## The design
 
@@ -84,7 +87,16 @@ Every tool input is validated against its schema by a Pydantic model before the 
 ### The result (`calculate`)
 
 - **Profile:** known answers as given. Every driver not known (never asked because the verdict was already clear, or "don't know") takes its **typical** value, except yes/no drivers, which count as **no** (perk not used, waiver not met), the conservative choice for a single profile. Each such fill-in is listed as an assumption, for example "Grocery spend: we assumed $600 a month (typical), because it was not asked." The Phase 4 range already reflects the full uncertainty of these drivers.
-- **Returns:** the verdict (`worth_it`, `not_worth_it`, `depends`, or the conditional wording), the Phase 4 value range (worst / typical / best), and the full Phase 2 `ValueResult` for that profile: year 1 and year 2+ ranges, every breakdown line with its basis, break-even, value without perks, the calculator's assumptions, freshness. Plus the card's last-verified date and source URLs, and the fill-in assumptions above.
+- **Year 1 and year 2+ ranges (chosen by Marzieh: a range for each year).** Both years get a range the same way, so the result never shows a single number while anything is still uncertain (PROJECT.md "Honest output"), and the perks' own value ranges, set aside for the verdict in Phase 4, are shown here:
+  - **low** = every unknown driver at its bad end, valued at the calculator's `low` level (perks at their lowest value);
+  - **mid** = every unknown at typical (expected value for yes/no chances), at the calculator's `mid` level;
+  - **high** = every unknown at its good end, at the calculator's `high` level (perks at their highest value).
+  - Bad and good ends are found per year exactly as in Phase 4 (each unknown tried at its low and high end, others typical). This needs a small extension in `ccva.questions`: `value_at` and the range function take the year (`year1` or `year2_plus`) and the calculator level (`low`, `mid`, `high`). Phase 4's verdict is unchanged (`year2_plus`, `mid`).
+  - Worked example (RBC Avion; balance paid in full, travel $150, everything else $2,280, foreign $100 a month, points redeemed the usual way, no extra cards; the two perks not asked): year 1 **$708.10 to $873.10**, year 2+ **$158.10 to $323.10**. Low: neither perk used. High: both used at their highest value ($120 DashPass + $45 Petro-Canada). Year 1 adds the 55,000-point welcome bonus ($550).
+  - The referee test from Phase 4 is extended: for all 5 cards and both years, the low end equals the minimum over every combination of ends at the `low` level, and the high end the maximum at the `high` level.
+  - A single number appears only when nothing is uncertain: every question answered and no perk in use with a value range.
+- The breakdown table (`ValueResult`) comes from the fill-in profile above, so each line has one clear basis; the ranges above are the headline figures.
+- **Returns:** the verdict (`worth_it`, `not_worth_it`, `depends`, or the conditional wording), the year 1 and year 2+ ranges above, and the full Phase 2 `ValueResult` for the fill-in profile: every breakdown line with its basis, break-even, value without perks, the calculator's assumptions, freshness. Plus the card's last-verified date and source URLs, and the fill-in assumptions above.
 - **Aging card** (91–180 days): the result includes the warning "Terms last checked on DATE; they may have changed" (DATA.md).
 - **Carried balance above 0:** the result includes "Interest usually outweighs any rewards" (PROJECT.md), which the prompt tells Claude to say first.
 
@@ -114,7 +126,7 @@ Fixed text; no user text is ever placed in it (PLAN.md Phase 6 security rule, ap
 
 ### Terminal chat (`scripts/chat.py`)
 
-`uv run --env-file .env python scripts/chat.py [--card ID]`: loads data, creates a `Session` and the real client, prints a one-line cost notice, then reads lines from the terminal and prints streamed replies until the person types `quit` or the interview result has been given and they type `quit`. It prints the tokens used at the end. Every run calls the paid API: **run only with Marzieh's approval.**
+`uv run --env-file .env python scripts/chat.py [--card ID]`: loads data, creates a `Session` and the real client, prints a one-line cost notice, then reads lines from the terminal and prints streamed replies until the person types `quit`; `restart` starts a fresh session for the same card (or no card). It prints the tokens used at the end. Every run calls the paid API: **run only with Marzieh's approval.**
 
 ## Tests (all offline)
 
