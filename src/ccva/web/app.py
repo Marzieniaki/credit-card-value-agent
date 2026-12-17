@@ -3,8 +3,12 @@
 Run locally:  uv run --env-file .env fastapi dev
 """
 
+import asyncio
+import json
+import logging
 import os
 import re
+import threading
 import time
 from collections.abc import Callable
 from datetime import date
@@ -14,9 +18,10 @@ from typing import Annotated, Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
+from fastapi.sse import EventSourceResponse, format_sse_event
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from ccva.agent import DISCLAIMER, AgentError, Session
+from ccva.agent import DISCLAIMER, AgentError, Session, run_turn
 from ccva.agent.result import build_result
 from ccva.agent.session import card_summary
 from ccva.cards import freshness, load_all_cards
@@ -28,8 +33,11 @@ from ccva.web.store import (
     DailySpend,
     Store,
     VisitorCounter,
+    cost_usd,
     log_end,
 )
+
+log = logging.getLogger("ccva.web")
 
 ROOT = Path(__file__).resolve().parents[3]
 STATIC = Path(__file__).resolve().parent / "static"
@@ -77,6 +85,11 @@ class MessageRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     text: Annotated[str, Field(max_length=2000)]
+
+
+def _event(event: str, data: dict) -> str:
+    out = format_sse_event(data_str=json.dumps(data), event=event)
+    return out.decode() if isinstance(out, bytes) else out
 
 
 def default_client_factory() -> Any:
@@ -171,6 +184,75 @@ def create_app(
             "card": card_summary(card, today),
             "opening": f"I'd like to check whether the {card.name} is worth it for me.",
         }
+
+    @app.post("/api/sessions/{sid}/messages")
+    async def send_message(sid: str, body: MessageRequest):
+        text = body.text.strip()
+        today, now = today_fn(), now_fn()
+        conv = conversation(sid)
+        if conv is None:
+            return _error(404, "expired")
+        if not text or len(text) > settings.message_max_chars:
+            return _error(422, "too_long", n=settings.message_max_chars)
+        with store.lock:
+            if conv.busy:
+                return _error(409, "busy")
+            if app.state.spend.over(today):
+                return _error(429, "limit")
+            if conv.messages_sent >= settings.messages_per_conversation:
+                return _error(429, "message_limit")
+            if (
+                conv.last_message_at is not None
+                and now - conv.last_message_at < settings.min_seconds_between_messages
+            ):
+                return _error(429, "too_fast")
+            conv.busy = True
+            conv.messages_sent += 1
+            conv.last_message_at = now
+
+        loop = asyncio.get_running_loop()
+        queue: asyncio.Queue = asyncio.Queue()
+
+        def put(item: tuple[str, str | None]) -> None:
+            # Nobody may be listening any more (the tab closed): the reply still runs to the end.
+            try:
+                loop.call_soon_threadsafe(queue.put_nowait, item)
+            except RuntimeError:
+                pass
+
+        def work() -> None:
+            # The thread, not the stream, clears `busy`: a closed tab never leaves it locked.
+            session = conv.session
+            before = dict(session.tokens)
+            try:
+                run_turn(session, text, client(), on_text=lambda t: put(("text", t)))
+                put(("done", None))
+            except Exception as exc:
+                log.warning("reply failed: %s: %s", type(exc).__name__, exc)
+                put(("error", None))
+            finally:
+                used = {k: session.tokens[k] - before.get(k, 0) for k in session.tokens}
+                app.state.spend.add(today, cost_usd(used))
+                with store.lock:
+                    conv.busy = False
+                    conv.last_used_at = now_fn()
+
+        threading.Thread(target=work, daemon=True).start()
+
+        async def events():
+            while True:
+                kind, piece = await queue.get()
+                if kind == "text":
+                    yield _event("text", {"text": piece})
+                    continue
+                if kind == "done":
+                    left = settings.messages_per_conversation - conv.messages_sent
+                    yield _event("done", {"finished": conv.session.finished, "messages_left": left})
+                else:
+                    yield _event("error", {"detail": MESSAGES["api_failed"]})
+                return
+
+        return EventSourceResponse(events())
 
     @app.get("/api/sessions/{sid}/result")
     def get_result(sid: str):
