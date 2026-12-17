@@ -50,6 +50,10 @@ class DailyCounter:
         self._count = 0
         self._lock = threading.Lock()
 
+    def has_room(self, today: date) -> bool:
+        with self._lock:
+            return today != self._day or self._count < self.limit
+
     def try_start(self, today: date) -> bool:
         with self._lock:
             if today != self._day:
@@ -68,6 +72,10 @@ class VisitorCounter:
         self._day: date | None = None
         self._counts: dict[str, int] = {}
         self._lock = threading.Lock()
+
+    def has_room(self, today: date, visitor: str) -> bool:
+        with self._lock:
+            return today != self._day or self._counts.get(visitor, 0) < self.limit
 
     def try_start(self, today: date, visitor: str) -> bool:
         with self._lock:

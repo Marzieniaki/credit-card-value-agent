@@ -281,11 +281,11 @@ A value model lists **drivers**. A driver is one unknown about the user that cha
 |---|---|---|
 | `pydantic` | Card schema, value model schema, API models | Validates data and generates the JSON schema used in Phase 3. FastAPI already needs it |
 | `anthropic` | Calling Claude | The official SDK for the Claude API |
-| `fastapi` | Web API | Small, typed, built on Pydantic, and has built-in streaming (Server-Sent Events) |
-| `uvicorn` | Running the web server | The server that runs FastAPI apps |
+| `fastapi[standard]` | Web API | Small, typed, built on Pydantic, and has built-in streaming (Server-Sent Events). The `standard` extra brings uvicorn, httpx and the `fastapi` command (`fastapi dev`) |
+| `uvicorn` (via `fastapi[standard]`) | Running the web server | The server that runs FastAPI apps |
 | `pytest` (dev) | Tests | Standard Python test runner |
 | `ruff` (dev) | Linting and formatting | One fast tool replaces several |
-| `httpx` (dev) | API tests | Needed by FastAPI's `TestClient` |
+| `httpx` (via `fastapi[standard]`) | API tests | Needed by FastAPI's `TestClient` |
 
 **Not added on purpose:** `jsonschema` (Pydantic covers it), `python-dotenv` (the environment is set by the shell or the host), `streamlit` (see ADR-2), LangChain or other agent frameworks (four tools and a short loop do not need one), and any JavaScript build tools.
 
