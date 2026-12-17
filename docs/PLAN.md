@@ -176,7 +176,7 @@ A value model lists **drivers**. A driver is one unknown about the user that cha
 **Interfaces produced** (design: [specs/2026-12-16-question-selection-design.md](superpowers/specs/2026-12-16-question-selection-design.md))
 - `ccva.questions.Answers`: known values by driver ID, in the driver's unit (yes/no as 1 or 0, redemption style as the chosen level's cents value), plus the drivers answered "I don't know", which keep their plausible range and are reported as assumptions.
 - `ccva.questions.check_answers(model, answers) -> Answers`: raises `AnswerError` naming the driver if an answer does not fit.
-- `ccva.questions.net_value_range(card, model, answers, today) -> MoneyRange`: the year 2+ net value (calculator `mid`, so perks count at their midpoint value) with every unknown at its worst case (`low`), typical (`mid`) and best case (`high`). A yes/no driver at a typical chance counts as an expected value.
+- `ccva.questions.net_value_range(card, model, answers, today) -> MoneyRange`: the year 2+ net value with every unknown at its worst case (`low`, perks at their lowest value), typical (`mid`, perks at their midpoint) and best case (`high`, perks at their highest value). Since Phase 5 this is the same as the agent's year 2+ headline range, so the verdict and the range always agree. A yes/no driver at a typical chance counts as an expected value.
 - `ccva.questions.decide(card, model, answers, asked, today) -> Decision`: `status` is `ask`, `worth_it`, `not_worth_it` or `depends`, with the driver to ask and the value range.
 - `ccva.questions.next_question(card, model, answers, asked, today) -> Driver | None`
 
@@ -203,9 +203,11 @@ A value model lists **drivers**. A driver is one unknown about the user that cha
 | Tool | Input | Output |
 |---|---|---|
 | `lookup_card` | card name or ID | card record and its freshness, or a list of close matches |
-| `get_value_model` | card ID | validated value model |
-| `record_answer` | driver ID, value or "unknown" | updated answers and the next question (from Phase 4), or "stop" |
-| `calculate` | card ID | the full `ValueResult` from Phase 2 for the current answers |
+| `get_value_model` | card ID | opens the card (one per conversation; a stale card is refused), its questions and the first question |
+| `record_answer` | driver ID, value or "unknown" | the next question (from Phase 4), or "stop" with the verdict |
+| `calculate` | none | after "stop": the verdict, a range for year 1 and for year 2+, the full `ValueResult` for the filled-in answers, every assumption and warning |
+
+**Strict interview (as built):** code accepts an answer only to the question it asked last, at most 8 questions, and answers cannot change after the result (`restart` in the terminal chat starts a fresh conversation). If the person does not know their unpaid balance and the card would be worth it when paid in full, the verdict is "worth it if you pay your balance in full each month". Design: [the Phase 5 spec](superpowers/specs/2026-12-16-agent-design.md). Terminal chat: `uv run --env-file .env python scripts/chat.py [--card ID]` (paid API).
 
 **Rules for the agent (system prompt plus checks in code)**
 - Cite only facts in the card record and tool results. Label every figure *user-given*, *card term* or *assumption*.

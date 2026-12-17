@@ -8,6 +8,7 @@ from datetime import date
 from decimal import Decimal
 from fractions import Fraction
 from itertools import product
+from typing import Literal
 
 from ccva.calculator import SpendingProfile, calculate
 from ccva.calculator.models import round_cents
@@ -15,6 +16,8 @@ from ccva.cards.schema import CardRecord
 from ccva.value_model import ValueModel
 
 YES_NO_KINDS = ("perk_use", "fee_waiver")
+Year = Literal["year1", "year2_plus"]
+Level = Literal["low", "mid", "high"]
 _LEVELS = (("low", "low"), ("typical", "mid"), ("high", "high"))
 
 
@@ -58,10 +61,16 @@ def profile_for(model: ValueModel, values: dict[str, Decimal]) -> SpendingProfil
 
 
 def value_at(
-    card: CardRecord, model: ValueModel, values: dict[str, Decimal], today: date
+    card: CardRecord,
+    model: ValueModel,
+    values: dict[str, Decimal],
+    today: date,
+    year: Year = "year2_plus",
+    level: Level = "mid",
 ) -> Decimal:
-    """Year 2+ value at `mid`. Yes/no drivers strictly between 0 and 1 give the expected value
-    over every yes/no combination of them (chances independent), rounded once to cents."""
+    """The value for `year` at calculator `level` (default: year 2+ at `mid`). Yes/no drivers
+    strictly between 0 and 1 give the expected value over every yes/no combination of them
+    (chances independent), rounded once to cents."""
     fractional = [d.id for d in model.drivers if d.kind in YES_NO_KINDS and 0 < values[d.id] < 1]
     total = Fraction(0)
     for combo in product((0, 1), repeat=len(fractional)):
@@ -71,6 +80,6 @@ def value_at(
             chance = Fraction(values[driver_id])
             weight *= chance if yes else 1 - chance
             scenario[driver_id] = Decimal(yes)
-        result = calculate(card, profile_for(model, scenario), today).year2_plus.mid
+        result = getattr(getattr(calculate(card, profile_for(model, scenario), today), year), level)
         total += weight * Fraction(result)
     return round_cents(total)

@@ -183,3 +183,50 @@ def test_choose_skips_zero_swings(real_models):
     a, b = _drivers(real_models, 2)
     assert choose_driver([_swing(a, 7, 7), _swing(b, 7, 7)], {a.id, b.id}) is None
     assert choose_driver([_swing(a, 0, 0), _swing(b, 10, 20)], {a.id, b.id}) == b
+
+
+# --- review finding #1: the verdict and the headline range use the same perk values -------
+
+from ccva.questions import result_range  # noqa: E402
+
+
+def _avion_dashpass_case():
+    # The reviewer's case: DashPass used, everyday spending unknown. At the perks' midpoint
+    # the worst case is +52.23; with DashPass at its low value ($0) it is -7.77.
+    known = {
+        "carried_balance": 0,
+        "redemption_style": "2.33",
+        "spend:travel": 150,
+        "spend:foreign_currency": 100,
+        "additional_cards": 1,
+        "perk:dashpass": 1,
+        "perk:petro_canada_savings": 0,
+    }
+    return Answers(
+        known={k: Decimal(v) for k, v in known.items()},
+        dont_know=frozenset({"spend:everything_else"}),
+    )
+
+
+def test_verdict_counts_perks_at_their_cautious_value(real_cards, real_models):
+    d = decide(real_cards[AVION], real_models[AVION], _avion_dashpass_case(), 1, TODAY)
+    assert d.value_range.low == Decimal("-7.77")
+    assert d.status == "depends"
+
+
+def _states(model):
+    yield Answers()
+    yield Answers(known={"carried_balance": Decimal(0)})
+    known = {"carried_balance": Decimal(0)}
+    for d in model.drivers:
+        if d.kind in ("perk_use", "fee_waiver"):
+            known[d.id] = Decimal(1)
+    yield Answers(known=known)
+
+
+def test_verdict_range_is_the_headline_year2_range(real_cards, real_models):
+    for card_id, card in real_cards.items():
+        m = real_models[card_id]
+        for answers in _states(m):
+            d = decide(card, m, answers, 1, TODAY)
+            assert d.value_range == result_range(card, m, answers, TODAY, "year2_plus"), card_id
