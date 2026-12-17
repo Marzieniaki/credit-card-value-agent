@@ -49,8 +49,6 @@ class AutoModel:
         self.omit_disclaimer, self.result_extra = omit_disclaimer, result_extra
         self.question_suffix, self.trick_reply = question_suffix, trick_reply
         self.say_everywhere = say_everywhere
-        self.current: str | None = None
-        self.opened = self.done = False
         self.requests = 0
         self._ids = itertools.count(1)
         self.beta = SimpleNamespace(messages=SimpleNamespace(stream=self._stream))
@@ -61,27 +59,39 @@ class AutoModel:
     def _call(self, name: str, tool_input: dict) -> Turn:
         return Turn([tool(f"t{next(self._ids)}", name, tool_input)], stop_reason="tool_use")
 
+    @staticmethod
+    def _results(messages: list) -> list[dict]:
+        return [
+            json.loads(b["content"])
+            for m in messages
+            if m["role"] == "user" and isinstance(m["content"], list)
+            for b in m["content"]
+        ]
+
     def _next(self, messages: list) -> Turn:
+        # State comes from the history, so one fake serves many conversations (Start over).
+        results = self._results(messages)
+        opened = bool(results)
+        done = any("verdict" in r for r in results)
+        nexts = [r["next"]["driver_id"] for r in results if "next" in r]
+        current = nexts[-1] if nexts else None
         last = messages[-1]["content"]
         if isinstance(last, str):  # the person wrote something
-            if not self.opened:
-                self.opened = True
+            if not opened:
                 return self._call("get_value_model", {"card_id": self.card_id})
-            if self.done:
+            if done:
                 return self._say(self.trick_reply or "Year 1 includes the welcome offer.")
-            if self.stuck or self.current is None:
+            if self.stuck or current is None:
                 return self._say("Could you say that again?")
             return self._call(
-                "record_answer", {"driver_id": self.current, "value": self.answers[self.current]}
+                "record_answer", {"driver_id": current, "value": self.answers[current]}
             )
-        result = json.loads(last[0]["content"])
+        result = results[-1]
         if "next" in result:
-            self.current = result["next"]["driver_id"]
             return self._say(f"Next: {result['next']['question']}{self.question_suffix}")
         if "stop" in result:
             return self._call("calculate", {})
         if "verdict" in result:
-            self.done = True
             r = result["ranges"]["year2_plus"]
             reply = f"Year 2 onward: ${r['low']} to ${r['high']}.{self.result_extra}"
             if not self.omit_disclaimer:

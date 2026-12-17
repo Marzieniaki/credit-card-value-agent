@@ -26,6 +26,11 @@ jobs:
       - name: Install Python and dependencies
         run: uv sync --locked --python ${{ matrix.python-version }}
 
+      - name: Install the browser for the page tests (inside .venv)
+        run: uv run playwright install --with-deps chromium
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: "0"
+
       - name: Lint
         run: uv run ruff check
 
@@ -34,3 +39,6 @@ jobs:
 
       - name: Test
         run: uv run pytest
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: "0"
+          CCVA_REQUIRE_BROWSER: "1"
