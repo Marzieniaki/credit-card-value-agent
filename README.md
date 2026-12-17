@@ -4,7 +4,7 @@ An AI agent that estimates whether a specific Canadian credit card is worth gett
 
 Pick a card and answer a few questions about how you spend. The agent returns the card's estimated **net annual value**: rewards, sign-up bonus and perks you would use, minus the annual fee, foreign-exchange fees and interest. The value is shown as a **range**, with the **break-even point**, **year 1** and **year 2+** shown separately, and every assumption listed.
 
-> **Status: Phase 0 done (project setup and CI).** Next: Phase 1, card data. See [docs/PLAN.md](docs/PLAN.md).
+> **Status: Phases 0–5 done.** The agent works today as a terminal chat for 5 Canadian cards. Next: Phase 6, the web app. See [docs/PLAN.md](docs/PLAN.md).
 
 ## How it works
 
@@ -16,17 +16,31 @@ Pick a card and answer a few questions about how you spend. The agent returns th
 
 ## How to run
 
-You need [uv](https://docs.astral.sh/uv/) (a Python package and environment manager). The web app is not built yet; the test commands work today.
+You need [uv](https://docs.astral.sh/uv/) (a Python package and environment manager).
 
 ```bash
 git clone https://github.com/Marzieniaki/credit-card-value-agent.git
 cd credit-card-value-agent
 uv sync                                   # create .venv and install dependencies
-cp .env.example .env                      # then add your ANTHROPIC_API_KEY
 uv run pytest                             # run the tests (no API key needed)
 uv run ruff check                         # lint
-uv run fastapi dev                        # start the web app (from Phase 6)
 ```
+
+### Terminal chat
+
+The agent runs today as a chat in the terminal. It calls the Claude API, so it needs your own API key and **costs a little per conversation** (about $0.10 US with prompt caching).
+
+```bash
+cp .env.example .env                      # then put your ANTHROPIC_API_KEY in .env (never commit it)
+uv run --env-file .env python scripts/chat.py                                # then name a card in the chat
+uv run --env-file .env python scripts/chat.py --card rbc_avion_visa_infinite  # or start with one card
+```
+
+In the chat, type `restart` to start over or `quit` to stop; the tokens used are printed at the end.
+
+### Web app
+
+Not built yet (Phase 6). It will start with `uv run fastapi dev`.
 
 ## Documentation
 
