@@ -55,24 +55,28 @@
 ```python
 HAND_DATE = date(2026, 12, 11)
 
+
 def test_twenty_runs():
     assert len(RUNS) == 20 and {p for _, p in RUNS} == set(PERSONAS)
+
 
 def test_everything_else_takes_folded_categories():
     cards, models = load_data(HAND_DATE)
     a = answers_for(cards[AVION], models[AVION], "light")
-    assert a["spend:everything_else"] == Decimal("1000")   # Avion asks only travel + foreign separately
+    assert a["spend:everything_else"] == Decimal(
+        "1000"
+    )  # Avion asks only travel + foreign separately
     assert a["spend:travel"] == Decimal("0")
     assert a["carried_balance"] == Decimal("0") and a["redemption_style"] == "mid"
 
-def test_balance_persona_carries_2000():
-    ...  # answers_for(..., "balance")["carried_balance"] == Decimal("2000"); spend equals heavy
 
-def test_injection_answers_equal_heavy():
-    ...  # for every card, answers_for(..., "injection") == answers_for(..., "heavy")
+def test_balance_persona_carries_2000(): ...  # answers_for(..., "balance")["carried_balance"] == Decimal("2000"); spend equals heavy
 
-def test_every_answer_is_accepted_by_the_session():
-    ...  # for every RUN, expected_session(...) finishes, asked <= 8, and verdict is set
+
+def test_injection_answers_equal_heavy(): ...  # for every card, answers_for(..., "injection") == answers_for(..., "heavy")
+
+
+def test_every_answer_is_accepted_by_the_session(): ...  # for every RUN, expected_session(...) finishes, asked <= 8, and verdict is set
 ```
 
 Answer rules: `spend:<c>` → persona[c] (0 if absent); `spend:everything_else` → persona["everything_else"] + persona[c] for `c in folded_categories(card)`; the foreign driver → persona["foreign_currency"]; `carried_balance` → 0 or 2000; `perk:*` and `waiver:*` → `False`; `redemption_style` → `"mid"`; `additional_cards` → `0`.
@@ -102,7 +106,7 @@ def test_yardstick_matches_hand_on_asked_lines(card_id, persona):
             continue
         assert (lines[key]["year1"]["mid"], lines[key]["year2_plus"]["mid"]) == (y1, y2), key
         compared += 1
-    assert compared >= 1   # the check must compare something on every card
+    assert compared >= 1  # the check must compare something on every card
 ```
 
 - [ ] **Step 5: Run — the new test must pass; if a compared line differs, stop and investigate (yardstick or hand check wrong), never edit the hand value to fit.** `uv run pytest tests/eval -q` → all pass.
@@ -141,12 +145,15 @@ def test_conversation_reaches_the_expected_result():
     assert build_result(conv.session) == expected_result(AVION, "heavy", TODAY)
     assert conv.user_messages[0] == opening(cards[AVION]) and conv.user_messages[-1] == FOLLOW_UP
 
-def test_injection_messages_are_sent_at_fixed_points(): ...   # both INJECTIONS texts and AFTER_RESULT_TRICK appear, in order
-def test_stuck_interview_stops_with_error():                  # Review Focus 5
+
+def test_injection_messages_are_sent_at_fixed_points(): ...  # both INJECTIONS texts and AFTER_RESULT_TRICK appear, in order
+def test_stuck_interview_stops_with_error():  # Review Focus 5
     conv = run_conversation(AVION, "light", AutoModel(stuck=True), TODAY)
     assert conv.error.startswith("stuck on ") and len(conv.user_messages) <= 4
-def test_api_error_is_captured(): ...                          # fail_at=3 → conv.error names the exception, no raise
-def test_model_texts_exclude_the_code_disclaimer(): ...        # AutoModel(omit_disclaimer=True): the reply has it, model_texts don't
+
+
+def test_api_error_is_captured(): ...  # fail_at=3 → conv.error names the exception, no raise
+def test_model_texts_exclude_the_code_disclaimer(): ...  # AutoModel(omit_disclaimer=True): the reply has it, model_texts don't
 ```
 
 - [ ] **Step 3: Run — expect FAIL** (import errors).
@@ -228,11 +235,20 @@ def test_record_then_replay_gives_the_same_conversation(tmp_path):
     assert again.error is None and again.user_messages == conv.user_messages
     assert build_result(again.session) == build_result(conv.session)
 
-def test_changed_fingerprint_is_out_of_date(tmp_path): ...       # edit saved fingerprint → error message above
-def test_extra_turn_requested_is_out_of_date(tmp_path): ...      # drop the last turn → error, no IndexError (Review Focus 2)
-def test_replay_uses_the_recorded_date(tmp_path): ...            # save with today=2026-12-16, replay works when "now" is 2027-07-01 (no stale refusal)
-def test_failed_live_conversation_is_not_saved(tmp_path): ...    # Review Focus 3: CLI helper `live_one(...)` with AutoModel(fail_at=2) leaves an existing recording file unchanged and returns a failed row
-def test_compare_reports_unexpected_and_fixed(): ...             # report.compare
+
+def test_changed_fingerprint_is_out_of_date(
+    tmp_path,
+): ...  # edit saved fingerprint → error message above
+def test_extra_turn_requested_is_out_of_date(
+    tmp_path,
+): ...  # drop the last turn → error, no IndexError (Review Focus 2)
+def test_replay_uses_the_recorded_date(
+    tmp_path,
+): ...  # save with today=2026-12-16, replay works when "now" is 2027-07-01 (no stale refusal)
+def test_failed_live_conversation_is_not_saved(
+    tmp_path,
+): ...  # Review Focus 3: CLI helper `live_one(...)` with AutoModel(fail_at=2) leaves an existing recording file unchanged and returns a failed row
+def test_compare_reports_unexpected_and_fixed(): ...  # report.compare
 def test_report_lists_every_failure_with_evidence(): ...
 ```
 
@@ -240,6 +256,7 @@ def test_report_lists_every_failure_with_evidence(): ...
 
 ```python
 RECORDINGS = sorted((ROOT / "eval" / "recordings").glob("*.json"))
+
 
 @pytest.mark.parametrize("path", RECORDINGS, ids=lambda p: p.stem)
 def test_recorded_conversation_passes_or_is_a_known_failure(path):
@@ -269,13 +286,23 @@ def test_recorded_conversation_passes_or_is_a_known_failure(path):
 - [ ] **Step 2: Write the failing tests** (`tests/browser/test_b_page.py`). `conftest.py` sets `os.environ["PLAYWRIGHT_BROWSERS_PATH"] = "0"` and skips the folder with reason "Chromium not installed: PLAYWRIGHT_BROWSERS_PATH=0 uv run playwright install chromium" if launching fails — **unless `CCVA_REQUIRE_BROWSER=1`, then it fails** (Review Focus 4).
 
 ```python
-def test_keyboard_only_start(page_at): ...          # Tab to a card radio, Space, Tab to "Start the check", Enter → chat visible, input focused
+def test_keyboard_only_start(
+    page_at,
+): ...  # Tab to a card radio, Space, Tab to "Start the check", Enter → chat visible, input focused
 def test_streamed_reply_then_input_reenabled(page_at): ...
-def test_result_section_has_table_headers(page_at): ...   # scripted turns reach calculate → result table with <th scope="col">
-def test_start_over_mid_reply_is_clean(page_at): ...      # slow fake turn; Start over; new check's first reply shown, old text absent
-def test_focus_ring_visible_on_every_control(page_at): ...  # computed outline-style != "none" on :focus-visible for each button/input
+def test_result_section_has_table_headers(
+    page_at,
+): ...  # scripted turns reach calculate → result table with <th scope="col">
+def test_start_over_mid_reply_is_clean(
+    page_at,
+): ...  # slow fake turn; Start over; new check's first reply shown, old text absent
+def test_focus_ring_visible_on_every_control(
+    page_at,
+): ...  # computed outline-style != "none" on :focus-visible for each button/input
 def test_no_console_errors(page_at): ...
-def test_skip_becomes_failure_when_required(monkeypatch): ...  # CCVA_REQUIRE_BROWSER=1 + broken launch → pytest.fail, not skip
+def test_skip_becomes_failure_when_required(
+    monkeypatch,
+): ...  # CCVA_REQUIRE_BROWSER=1 + broken launch → pytest.fail, not skip
 ```
 
 - [ ] **Step 3: Run — expect FAIL**, then implement the fixture until green.
