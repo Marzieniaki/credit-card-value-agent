@@ -243,6 +243,8 @@ A value model lists **drivers**. A driver is one unknown about the user that cha
 - The security review passes: request size limit, message length limit, per-session rate limit, API key never sent to the browser, and no user text placed in the system prompt.
 - `fastapi dev` starts the app locally from the README instructions.
 
+**As built** (design: [the Phase 6 spec](superpowers/specs/2026-12-16-web-app-design.md)): one column (card list, chat, then the result below the chat), the Phase 5 agent unchanged, replies streamed from a worker thread. Two more endpoints than listed above: `DELETE /api/sessions/{id}` (Start over) and the result JSON also carries the baseline sentence, a note explaining the table total, and the disclaimer. Cost and abuse limits, all settings (see README): $10 a day estimated spending, 100 conversations a day, 5 per visitor (IP address), 20 messages per conversation, 500 characters per message, one message every 2 seconds, 4 KB request bodies, conversations forgotten after 30 idle minutes. Security headers (Content-Security-Policy without inline scripts or styles). **For Phase 8:** conversations and counters are in memory, so the app must run as one process; behind a proxy, the visitor's IP needs the server to trust forwarded headers; set a spending limit on the API key in the Anthropic Console as the last safety net.
+
 ## Phase 7: Evaluation
 
 **Deliverable:** an automated check that the agent behaves correctly from start to finish.

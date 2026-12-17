@@ -55,3 +55,22 @@ def test_result_copy_present():
 def test_links_only_https():
     js = (STATIC / "app.js").read_text()
     assert 'startsWith("https://")' in js
+
+
+def _contrast(a: str, b: str) -> float:
+    def lum(h: str) -> float:
+        c = [int(h.lstrip("#")[i : i + 2], 16) / 255 for i in (0, 2, 4)]
+        c = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+    hi, lo = sorted([lum(a), lum(b)], reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def test_focus_ring_is_visible():
+    # WCAG 1.4.11: the focus indicator needs 3:1 against the backgrounds it sits on.
+    css = (STATIC / "style.css").read_text()
+    focus = re.search(r"--focus:\s*(#[0-9a-fA-F]{6})", css).group(1)
+    for background in ("#ffffff", "#f6f6f4"):
+        assert _contrast(focus, background) >= 3, background
+    assert re.search(r":focus-visible\s*{[^}]*outline-offset:\s*2px", css)
