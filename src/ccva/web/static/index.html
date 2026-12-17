@@ -2,9 +2,56 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Credit Card Value Agent</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
 </head>
 <body>
-<p>The page is built in Task 4.</p>
+<header class="site-header">
+  <div class="wrap header-row">
+    <div>
+      <h1>Credit Card Value Agent</h1>
+      <p class="tagline">Is one Canadian credit card worth it for you? An estimate for education only, not financial advice.</p>
+    </div>
+    <button type="button" id="start-over" class="secondary" hidden>Start over</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="cards-section" aria-labelledby="cards-heading">
+    <h2 id="cards-heading">1. Pick a card</h2>
+    <form id="card-form">
+      <fieldset>
+        <legend>Which card do you want to check?</legend>
+        <div id="card-list"><p class="muted">Loading the cards…</p></div>
+      </fieldset>
+      <p id="card-error" class="error" role="alert" hidden></p>
+      <button type="submit" id="start-button">Start the check</button>
+    </form>
+  </section>
+
+  <section id="chat-section" aria-labelledby="chat-heading" hidden>
+    <h2 id="chat-heading">2. Chat</h2>
+    <p id="chosen-card" class="muted"></p>
+    <div id="chat-log" class="chat-log" role="log" aria-live="off"></div>
+    <p id="announce" class="visually-hidden" aria-live="polite"></p>
+    <p id="chat-error" class="error" role="alert" hidden></p>
+    <form id="message-form" class="message-form">
+      <label for="message">Your answer or question</label>
+      <div class="message-row">
+        <input id="message" name="message" type="text" maxlength="500" autocomplete="off" placeholder="Type your answer…">
+        <button type="submit" id="send-button">Send</button>
+      </div>
+      <p id="messages-left" class="muted" hidden></p>
+    </form>
+  </section>
+
+  <section id="result-section" aria-labelledby="result-heading" hidden></section>
+</main>
+
+<footer class="wrap site-footer">
+  <p class="muted">Card data comes only from public issuer terms. Not affiliated with any card issuer.</p>
+</footer>
 </body>
 </html>
