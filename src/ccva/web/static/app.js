@@ -14,7 +14,7 @@ const VERDICTS = {
 };
 const BASIS = { user_given: "You told us", card_term: "Card terms", assumption: "Assumption" };
 
-const state = { sessionId: null, busy: false, resultShown: false, cards: [] };
+const state = { sessionId: null, busy: false, resultShown: false, cards: [], controller: null };
 
 // --- small helpers --------------------------------------------------------------------------
 
@@ -217,6 +217,11 @@ function parseEvents(buffer) {
 
 async function sendMessage(textValue) {
   if (state.busy || !state.sessionId) return;
+  // This reply belongs to this check: after Start over it must not touch the new one.
+  const sid = state.sessionId;
+  const controller = new AbortController();
+  state.controller = controller;
+  const current = () => state.sessionId === sid;
   showChatError("");
   addBubble("user", textValue);
   setBusy(true);
@@ -227,6 +232,7 @@ async function sendMessage(textValue) {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
       body: JSON.stringify({ text: textValue }),
+      signal: controller.signal,
     });
     if (!response.ok) {
       reply.parentElement.remove();
@@ -238,11 +244,12 @@ async function sendMessage(textValue) {
     let buffer = "";
     for (;;) {
       const { value, done } = await reader.read();
-      if (done) break;
+      if (done || !current()) break;
       buffer += decoder.decode(value, { stream: true });
       const [events, rest] = parseEvents(buffer);
       buffer = rest;
       for (const [name, data] of events) {
+        if (!current()) break;
         if (name === "text") {
           replyText += data.text;
           reply.replaceChildren(renderMarkdown(replyText));
@@ -253,18 +260,18 @@ async function sendMessage(textValue) {
           const left = $("messages-left");
           left.textContent = data.messages_left === 1 ? "1 message left in this check." : `${data.messages_left} messages left in this check.`;
           show(left, data.messages_left <= 5);
-          if (data.finished && !state.resultShown) {
-            state.resultShown = true;
-            await loadResult();
-          }
+          if (data.finished && !state.resultShown) await loadResult(sid);
         }
       }
     }
   } catch {
-    showChatError(GENERIC_ERROR);
+    if (current()) showChatError(GENERIC_ERROR);
   } finally {
     if (replyText === "" && reply.isConnected) reply.parentElement.remove();
-    setBusy(false);
+    if (state.controller === controller) {
+      state.controller = null;
+      setBusy(false);
+    }
   }
 }
 
@@ -283,6 +290,9 @@ function onMessageSubmit(event) {
 
 async function startOver() {
   if (!window.confirm("Start a new check? Your answers so far will be lost.")) return;
+  if (state.controller) state.controller.abort();
+  state.controller = null;
+  setBusy(false);
   if (state.sessionId) {
     try {
       await fetch(`/api/sessions/${encodeURIComponent(state.sessionId)}`, { method: "DELETE" });
@@ -307,22 +317,24 @@ async function startOver() {
 
 // --- 3. result ------------------------------------------------------------------------------
 
-async function loadResult() {
+async function loadResult(sid) {
   let result;
   try {
-    const response = await fetch(`/api/sessions/${encodeURIComponent(state.sessionId)}/result`);
+    const response = await fetch(`/api/sessions/${encodeURIComponent(sid)}/result`);
     if (!response.ok) {
       showChatError(await readError(response));
       return;
     }
     result = await response.json();
   } catch {
-    showChatError(GENERIC_ERROR);
+    if (state.sessionId === sid) showChatError("The result could not be loaded. Send any message to try again.");
     return;
   }
+  if (state.sessionId !== sid) return;
   const section = $("result-section");
   section.replaceChildren(buildResult(result));
   show(section, true);
+  state.resultShown = true; // only once it is really on the page, so a failed load is retried
   const heading = $("result-heading");
   heading.focus();
   heading.scrollIntoView({ behavior: "smooth", block: "start" });

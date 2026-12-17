@@ -185,3 +185,51 @@ def test_validation_errors_are_plain(client):
 def test_page_served(client):
     r = client.get("/")
     assert r.status_code == 200 and "<!DOCTYPE html>" in r.text
+
+
+@pytest.mark.parametrize(
+    ("daily", "per_visitor", "allowed"),
+    [(100, 5, 5), (3, 10, 3)],
+)
+def test_parallel_starts_never_pass_the_caps(monkeypatch, daily, per_visitor, allowed):
+    """Ten starts at once: the caps hold, because checking and counting happen together."""
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    import ccva.web.app as web_app
+
+    real_session = web_app.Session
+
+    def slow_session(**kwargs):
+        time.sleep(0.05)  # widen the gap between "is there room?" and "count it"
+        return real_session(**kwargs)
+
+    monkeypatch.setattr(web_app, "Session", slow_session)
+    s = Settings(
+        api_key_present=True,
+        daily_conversation_limit=daily,
+        conversations_per_visitor=per_visitor,
+    )
+    c, app = make_test_client(settings=s)
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        codes = list(
+            pool.map(
+                lambda _: c.post("/api/sessions", json={"card_id": AVION}).status_code, range(10)
+            )
+        )
+    assert codes.count(201) == allowed
+    assert codes.count(429) == 10 - allowed
+    assert len(app.state.store._convs) == allowed
+
+
+def test_conversation_log_lines_reach_the_server_output():
+    """The real server (fastapi run) prints the one-line conversation log, without pytest's help."""
+    import os
+    import subprocess
+    import sys
+
+    env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
+    code = "import logging, ccva.web.app; logging.getLogger('ccva.web').info('probe line')"
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env)
+    assert r.returncode == 0, r.stderr
+    assert "probe line" in r.stderr

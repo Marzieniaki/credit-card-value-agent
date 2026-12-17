@@ -39,6 +39,19 @@ from ccva.web.store import (
 
 log = logging.getLogger("ccva.web")
 
+
+def _setup_logging() -> None:
+    """Print ccva.web INFO lines (one per finished conversation) on the server's output.
+
+    The server only sets up its own loggers, so without this the lines are dropped.
+    """
+    if not log.handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+        log.addHandler(handler)
+    log.setLevel(logging.INFO)
+
+
 ROOT = Path(__file__).resolve().parents[3]
 STATIC = Path(__file__).resolve().parent / "static"
 MAX_BODY_BYTES = 4096
@@ -108,6 +121,7 @@ def create_app(
     today_fn: Callable[[], date] = toronto_today,
     now_fn: Callable[[], float] = time.monotonic,
 ) -> FastAPI:
+    _setup_logging()
     app = FastAPI(title="Credit Card Value Agent", max_body_size=MAX_BODY_BYTES)
     cards = load_all_cards(ROOT / "data" / "cards", today=today_fn())
     models = load_all_value_models(ROOT / "data" / "value_models", cards)
@@ -119,6 +133,8 @@ def create_app(
     app.state.visitors = VisitorCounter(settings.conversations_per_visitor)
     app.state.spend = DailySpend(settings.daily_spend_limit_usd)
     app.state.client = None
+    # Checking room and counting a start happen together, so starts sent at once can't all pass.
+    start_lock = threading.Lock()
 
     def client() -> Any:
         if app.state.client is None:
@@ -168,16 +184,17 @@ def create_app(
         if app.state.spend.over(today):
             return _error(429, "limit")
         visitor = request.client.host if request.client else "unknown"
-        if not app.state.visitors.has_room(today, visitor):
-            return _error(429, "visitor", n=settings.conversations_per_visitor)
-        if not app.state.daily.has_room(today):
-            return _error(429, "limit")
-        try:
-            session = Session(today=today, cards=cards, models=models, card_id=card.id)
-        except AgentError:
-            return _error(409, "stale")
-        app.state.visitors.try_start(today, visitor)
-        app.state.daily.try_start(today)
+        with start_lock:
+            if not app.state.visitors.has_room(today, visitor):
+                return _error(429, "visitor", n=settings.conversations_per_visitor)
+            if not app.state.daily.has_room(today):
+                return _error(429, "limit")
+            try:
+                session = Session(today=today, cards=cards, models=models, card_id=card.id)
+            except AgentError:
+                return _error(409, "stale")
+            app.state.visitors.try_start(today, visitor)
+            app.state.daily.try_start(today)
         sid = store.add(Conversation(session=session, last_used_at=now_fn()))
         return {
             "session_id": sid,
@@ -224,8 +241,17 @@ def create_app(
             # The thread, not the stream, clears `busy`: a closed tab never leaves it locked.
             session = conv.session
             before = dict(session.tokens)
+            streamed = []
+
+            def on_text(piece: str) -> None:
+                streamed.append(piece)
+                put(("text", piece))
+
             try:
-                run_turn(session, text, client(), on_text=lambda t: put(("text", t)))
+                reply = run_turn(session, text, client(), on_text=on_text)
+                if not streamed and reply:
+                    # A refusal or an apology is returned, not streamed: show it, never silence.
+                    put(("text", reply))
                 put(("done", None))
             except Exception as exc:
                 log.warning("reply failed: %s: %s", type(exc).__name__, exc)

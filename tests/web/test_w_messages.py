@@ -222,3 +222,16 @@ def test_disconnect_mid_reply_leaves_conversation_usable():
     assert c.app.state.store.get(sid, now=clock()).session.messages[-1]["role"] == "assistant"
     clock.advance(5)
     assert send(c, sid, "still there?").status_code == 200
+
+
+def test_refused_reply_is_shown_not_silent():
+    """When Claude declines, the person sees the fixed refusal sentence instead of nothing."""
+    from ccva.agent.loop import REFUSED
+
+    c, _ = make_test_client(fake=FakeClient([Turn([], stop_reason="refusal")]))
+    sid = start(c)
+    events = read_sse(send(c, sid, "hi").text)
+    assert events == [
+        ("text", {"text": REFUSED}),
+        ("done", {"finished": False, "messages_left": 19}),
+    ]
