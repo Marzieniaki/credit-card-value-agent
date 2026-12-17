@@ -1,0 +1,76 @@
+"""Task 4: static checks on the page (no browser: Phase 7 adds browser tests)."""
+
+import re
+from pathlib import Path
+
+STATIC = Path(__file__).parent.parent.parent / "src" / "ccva" / "web" / "static"
+
+
+def test_page_structure():
+    html = (STATIC / "index.html").read_text()
+    assert '<html lang="en">' in html and "<title>" in html
+    assert "<fieldset" in html and "<legend" in html  # card choice
+    assert re.search(r'<label[^>]+for="message"', html)  # labelled input
+    assert re.search(r'<input[^>]+id="message"[^>]+maxlength="500"', html)
+    assert 'aria-live="polite"' in html  # chat log
+    assert re.search(r'<script src="/app.js" defer></script>', html)
+    assert not re.search(r"<script(?![^>]*\bsrc=)", html)  # no inline script
+    assert " style=" not in html and not re.search(r"\son[a-z]+=", html)
+    assert '<link rel="stylesheet" href="/style.css">' in html
+    assert html.count("<h1") == 1
+
+
+def test_script_never_injects_html():
+    js = (STATIC / "app.js").read_text()
+    for banned in (
+        "innerHTML",
+        "outerHTML",
+        "insertAdjacentHTML",
+        "document.write",
+        "eval(",
+        "new Function",
+    ):
+        assert banned not in js, banned
+
+
+def test_script_uses_the_api_and_restart_word():
+    js = (STATIC / "app.js").read_text()
+    for needle in (
+        "/api/cards",
+        "/api/sessions",
+        "/messages",
+        "/result",
+        "text/event-stream",
+        "restart",
+    ):
+        assert needle in js, needle
+
+
+def test_result_copy_present():
+    js = (STATIC / "app.js").read_text()
+    for key in ("baseline", "table_note", "disclaimer", "worst_case_with_balance", "break_even"):
+        assert key in js, key
+
+
+def test_links_only_https():
+    js = (STATIC / "app.js").read_text()
+    assert 'startsWith("https://")' in js
+
+
+def _contrast(a: str, b: str) -> float:
+    def lum(h: str) -> float:
+        c = [int(h.lstrip("#")[i : i + 2], 16) / 255 for i in (0, 2, 4)]
+        c = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+    hi, lo = sorted([lum(a), lum(b)], reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def test_focus_ring_is_visible():
+    # WCAG 1.4.11: the focus indicator needs 3:1 against the backgrounds it sits on.
+    css = (STATIC / "style.css").read_text()
+    focus = re.search(r"--focus:\s*(#[0-9a-fA-F]{6})", css).group(1)
+    for background in ("#ffffff", "#f6f6f4"):
+        assert _contrast(focus, background) >= 3, background
+    assert re.search(r":focus-visible\s*{[^}]*outline-offset:\s*2px", css)

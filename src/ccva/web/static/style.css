@@ -1,0 +1,90 @@
+/* Plain, readable, high contrast. Spacing on a 0.25rem scale. */
+:root {
+  --text: #1a1a1a;
+  --muted: #555;
+  --border: #c8c8c8;
+  --surface: #ffffff;
+  --page: #f6f6f4;
+  --accent: #0b5cad;
+  --accent-text: #ffffff;
+  --agent-bg: #eef2f6;
+  --user-bg: #e8f1e4;
+  --warn-bg: #fff4d6;
+  --warn-border: #b07d00;
+  --error: #a4161a;
+  --focus: #1a1a1a;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--page);
+}
+
+body { margin: 0; }
+.wrap { max-width: 48rem; margin: 0 auto; padding: 0 1rem; }
+
+.site-header { background: var(--surface); border-bottom: 1px solid var(--border); }
+.header-row { display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding-top: 1rem; padding-bottom: 1rem; }
+h1 { font-size: 1.5rem; margin: 0; }
+.tagline { margin: 0.25rem 0 0; color: var(--muted); }
+h2 { font-size: 1.25rem; margin: 2rem 0 0.75rem; }
+h3 { font-size: 1.05rem; margin: 1.5rem 0 0.5rem; }
+
+section { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 0 1rem 1rem; margin-top: 1.5rem; }
+
+fieldset { border: 0; margin: 0; padding: 0; }
+legend { font-weight: 600; margin-bottom: 0.5rem; }
+.card-option { display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.5rem 0; border-top: 1px solid var(--border); }
+.card-option:first-child { border-top: 0; }
+.card-option label { display: block; }
+.card-name { font-weight: 600; }
+.card-meta, .muted { color: var(--muted); font-size: 0.9rem; }
+.card-note { font-size: 0.9rem; }
+
+button {
+  font: inherit; font-weight: 600; padding: 0.5rem 1rem; border-radius: 4px;
+  border: 1px solid var(--accent); background: var(--accent); color: var(--accent-text); cursor: pointer;
+}
+button.secondary { background: var(--surface); color: var(--accent); }
+button:disabled { opacity: 0.6; cursor: not-allowed; }
+#start-button { margin-top: 1rem; }
+
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.chat-log { display: flex; flex-direction: column; gap: 0.75rem; margin: 0.5rem 0 1rem; }
+.bubble { padding: 0.5rem 0.75rem; border-radius: 4px; max-width: 90%; }
+.bubble p { margin: 0.25rem 0; }
+.bubble ul { margin: 0.25rem 0; padding-left: 1.25rem; }
+.bubble blockquote { margin: 0.5rem 0; padding-left: 0.75rem; border-left: 3px solid var(--border); }
+.bubble.agent { background: var(--agent-bg); align-self: flex-start; }
+.bubble.user { background: var(--user-bg); align-self: flex-end; }
+.who { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+
+.message-form label { display: block; font-weight: 600; margin-bottom: 0.25rem; }
+.message-row { display: flex; gap: 0.5rem; }
+.message-row input { flex: 1; min-width: 0; font: inherit; padding: 0.5rem; border: 1px solid var(--muted); border-radius: 4px; }
+
+.error { color: var(--error); font-weight: 600; }
+.warning { background: var(--warn-bg); border-left: 4px solid var(--warn-border); padding: 0.5rem 0.75rem; margin: 0.5rem 0; }
+.ranges { font-size: 1.05rem; }
+.ranges p { margin: 0.25rem 0; }
+
+.table-scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+caption { text-align: left; font-weight: 600; padding-bottom: 0.5rem; }
+th, td { border-bottom: 1px solid var(--border); padding: 0.4rem 0.5rem; text-align: left; vertical-align: top; }
+td.amount, th.amount { text-align: right; white-space: nowrap; }
+tfoot th, tfoot td { font-weight: 700; border-top: 2px solid var(--text); }
+.basis-note { display: block; color: var(--muted); font-size: 0.85rem; }
+
+.disclaimer { border-top: 1px solid var(--border); padding-top: 0.75rem; color: var(--muted); }
+.site-footer { padding-top: 1rem; padding-bottom: 2rem; }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+@media (max-width: 30rem) {
+  .header-row { flex-direction: column; align-items: flex-start; }
+  .message-row { flex-direction: column; }
+}

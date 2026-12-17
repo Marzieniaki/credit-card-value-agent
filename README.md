@@ -4,7 +4,7 @@ An AI agent that estimates whether a specific Canadian credit card is worth gett
 
 Pick a card and answer a few questions about how you spend. The agent returns the card's estimated **net annual value**: rewards, sign-up bonus and perks you would use, minus the annual fee, foreign-exchange fees and interest. The value is shown as a **range**, with the **break-even point**, **year 1** and **year 2+** shown separately, and every assumption listed.
 
-> **Status: Phases 0–5 done.** The agent works today as a terminal chat for 5 Canadian cards. Next: Phase 6, the web app. See [docs/PLAN.md](docs/PLAN.md).
+> **Status: Phases 0–6 done.** The agent works as a web page and as a terminal chat for 5 Canadian cards. Next: Phase 7, evaluation. See [docs/PLAN.md](docs/PLAN.md).
 
 ## How it works
 
@@ -40,7 +40,28 @@ In the chat, type `restart` to start over or `quit` to stop; the tokens used are
 
 ### Web app
 
-Not built yet (Phase 6). It will start with `uv run fastapi dev`.
+One page: pick a card, answer the agent's questions (replies appear word by word), then read the result below the chat. Like the terminal chat, it calls the Claude API with your key (about $0.10 US per conversation).
+
+```bash
+cp .env.example .env                      # then put your ANTHROPIC_API_KEY in .env (never commit it)
+uv run --env-file .env fastapi dev        # then open http://127.0.0.1:8000
+```
+
+Without a key the page still opens and lists the cards, but starting a check says the demo is not available.
+
+The app protects the key's owner from large bills with limits you can change in `.env` (defaults shown):
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `DAILY_SPEND_LIMIT_USD` | 10 | estimated API spending a day (Toronto time); then no new checks or messages until tomorrow |
+| `DAILY_CONVERSATION_LIMIT` | 100 | checks a day |
+| `CONVERSATIONS_PER_VISITOR` | 5 | checks a day from one IP address (kept in memory only) |
+| `MESSAGES_PER_CONVERSATION` | 20 | messages in one check |
+| `MESSAGE_MAX_CHARS` | 500 | longest message |
+| `MIN_SECONDS_BETWEEN_MESSAGES` | 2 | per check |
+| `CONVERSATION_IDLE_MINUTES` | 30 | an unused check is forgotten after this |
+
+Conversations and counters live in the server's memory: run it as one process, and a restart forgets them.
 
 ## Documentation
 

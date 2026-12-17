@@ -1,0 +1,307 @@
+"""The FastAPI app: five endpoints over the Phase 5 agent, plus the static page.
+
+Run locally:  uv run --env-file .env fastapi dev
+"""
+
+import asyncio
+import json
+import logging
+import os
+import re
+import threading
+import time
+from collections.abc import Callable
+from datetime import date
+from pathlib import Path
+from typing import Annotated, Any
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse, Response
+from fastapi.sse import EventSourceResponse, format_sse_event
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+from ccva.agent import DISCLAIMER, AgentError, Session, run_turn
+from ccva.agent.result import build_result
+from ccva.agent.session import card_summary
+from ccva.cards import freshness, load_all_cards
+from ccva.value_model import load_all_value_models
+from ccva.web.settings import Settings, toronto_today
+from ccva.web.store import (
+    Conversation,
+    DailyCounter,
+    DailySpend,
+    Store,
+    VisitorCounter,
+    cost_usd,
+    log_end,
+)
+
+log = logging.getLogger("ccva.web")
+
+
+def _setup_logging() -> None:
+    """Print ccva.web INFO lines (one per finished conversation) on the server's output.
+
+    The server only sets up its own loggers, so without this the lines are dropped.
+    """
+    if not log.handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+        log.addHandler(handler)
+    log.setLevel(logging.INFO)
+
+
+ROOT = Path(__file__).resolve().parents[3]
+STATIC = Path(__file__).resolve().parent / "static"
+MAX_BODY_BYTES = 4096
+
+BASELINE = "These figures compare having this card with not having it."
+TABLE_NOTE = (
+    "This table uses your answers plus the assumptions listed below; perks you weren't asked "
+    "about count as not used. The range at the top also allows for what we don't know, so its "
+    "most likely figure can differ from this total."
+)
+DISCLAIMER_TEXT = re.sub(r"\s+", " ", DISCLAIMER.replace("**", "").replace(">", " ")).strip()
+
+MESSAGES = {
+    "limit": "The demo has reached today's limit. Please try again tomorrow.",
+    "visitor": "You've reached today's limit of {n} checks. Please try again tomorrow.",
+    "message_limit": (
+        "This conversation has reached its message limit. Choose Start over to run a new check."
+    ),
+    "too_fast": "Please wait a moment before sending another message.",
+    "too_long": "Please keep messages under {n} characters.",
+    "expired": "This conversation has expired. Choose Start over to begin again.",
+    "api_failed": "Something went wrong on our side. Please try sending your message again.",
+    "no_key": "The demo is not available right now.",
+    "unknown_card": "That card is not in our list.",
+    "stale": "This card's terms are too old to give a verdict.",
+    "busy": "The agent is still replying. Please wait for the reply to finish.",
+    "not_ready": "The result is not ready yet. Please answer the agent's questions first.",
+    "invalid": "Please check your input and try again.",
+}
+
+CSP = (
+    "default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; "
+    "img-src 'self'; frame-ancestors 'none'"
+)
+
+
+class StartRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    card_id: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+
+
+class MessageRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: Annotated[str, Field(max_length=2000)]
+
+
+def _event(event: str, data: dict) -> str:
+    out = format_sse_event(data_str=json.dumps(data), event=event)
+    return out.decode() if isinstance(out, bytes) else out
+
+
+def default_client_factory() -> Any:
+    import anthropic
+
+    return anthropic.Anthropic()
+
+
+def _error(status: int, key: str, **fmt) -> JSONResponse:
+    return JSONResponse(status_code=status, content={"detail": MESSAGES[key].format(**fmt)})
+
+
+def create_app(
+    settings: Settings,
+    client_factory: Callable[[], Any],
+    today_fn: Callable[[], date] = toronto_today,
+    now_fn: Callable[[], float] = time.monotonic,
+) -> FastAPI:
+    _setup_logging()
+    app = FastAPI(title="Credit Card Value Agent", max_body_size=MAX_BODY_BYTES)
+    cards = load_all_cards(ROOT / "data" / "cards", today=today_fn())
+    models = load_all_value_models(ROOT / "data" / "value_models", cards)
+
+    store = Store(settings.conversation_idle_minutes)
+    app.state.settings = settings
+    app.state.store = store
+    app.state.daily = DailyCounter(settings.daily_conversation_limit)
+    app.state.visitors = VisitorCounter(settings.conversations_per_visitor)
+    app.state.spend = DailySpend(settings.daily_spend_limit_usd)
+    app.state.client = None
+    # Checking room and counting a start happen together, so starts sent at once can't all pass.
+    start_lock = threading.Lock()
+
+    def client() -> Any:
+        if app.state.client is None:
+            app.state.client = client_factory()
+        return app.state.client
+
+    app.state.get_client = client
+
+    def sweep() -> None:
+        for conv in store.sweep(now_fn()):
+            log_end(conv, "expired")
+
+    def conversation(sid: str) -> Conversation | None:
+        sweep()
+        return store.get(sid, now_fn())
+
+    app.state.conversation = conversation
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers["Content-Security-Policy"] = CSP
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        return response
+
+    @app.exception_handler(RequestValidationError)
+    async def plain_validation_error(request: Request, exc: RequestValidationError):
+        return _error(422, "invalid")
+
+    @app.get("/api/cards")
+    def list_cards() -> list[dict]:
+        today = today_fn()
+        return [card_summary(card, today) for card in cards.values()]
+
+    @app.post("/api/sessions", status_code=201)
+    def start_session(body: StartRequest, request: Request):
+        sweep()
+        today = today_fn()
+        card = cards.get(body.card_id)
+        if card is None or body.card_id not in models:
+            return _error(404, "unknown_card")
+        if freshness(card, today) == "stale":
+            return _error(409, "stale")
+        if not settings.api_key_present:
+            return _error(503, "no_key")
+        if app.state.spend.over(today):
+            return _error(429, "limit")
+        visitor = request.client.host if request.client else "unknown"
+        with start_lock:
+            if not app.state.visitors.has_room(today, visitor):
+                return _error(429, "visitor", n=settings.conversations_per_visitor)
+            if not app.state.daily.has_room(today):
+                return _error(429, "limit")
+            try:
+                session = Session(today=today, cards=cards, models=models, card_id=card.id)
+            except AgentError:
+                return _error(409, "stale")
+            app.state.visitors.try_start(today, visitor)
+            app.state.daily.try_start(today)
+        sid = store.add(Conversation(session=session, last_used_at=now_fn()))
+        return {
+            "session_id": sid,
+            "card": card_summary(card, today),
+            "opening": f"I'd like to check whether the {card.name} is worth it for me.",
+        }
+
+    @app.post("/api/sessions/{sid}/messages")
+    async def send_message(sid: str, body: MessageRequest):
+        text = body.text.strip()
+        today, now = today_fn(), now_fn()
+        conv = conversation(sid)
+        if conv is None:
+            return _error(404, "expired")
+        if not text or len(text) > settings.message_max_chars:
+            return _error(422, "too_long", n=settings.message_max_chars)
+        with store.lock:
+            if conv.busy:
+                return _error(409, "busy")
+            if app.state.spend.over(today):
+                return _error(429, "limit")
+            if conv.messages_sent >= settings.messages_per_conversation:
+                return _error(429, "message_limit")
+            if (
+                conv.last_message_at is not None
+                and now - conv.last_message_at < settings.min_seconds_between_messages
+            ):
+                return _error(429, "too_fast")
+            conv.busy = True
+            conv.messages_sent += 1
+            conv.last_message_at = now
+
+        loop = asyncio.get_running_loop()
+        queue: asyncio.Queue = asyncio.Queue()
+
+        def put(item: tuple[str, str | None]) -> None:
+            # Nobody may be listening any more (the tab closed): the reply still runs to the end.
+            try:
+                loop.call_soon_threadsafe(queue.put_nowait, item)
+            except RuntimeError:
+                pass
+
+        def work() -> None:
+            # The thread, not the stream, clears `busy`: a closed tab never leaves it locked.
+            session = conv.session
+            before = dict(session.tokens)
+            streamed = []
+
+            def on_text(piece: str) -> None:
+                streamed.append(piece)
+                put(("text", piece))
+
+            try:
+                reply = run_turn(session, text, client(), on_text=on_text)
+                if not streamed and reply:
+                    # A refusal or an apology is returned, not streamed: show it, never silence.
+                    put(("text", reply))
+                put(("done", None))
+            except Exception as exc:
+                log.warning("reply failed: %s: %s", type(exc).__name__, exc)
+                put(("error", None))
+            finally:
+                used = {k: session.tokens[k] - before.get(k, 0) for k in session.tokens}
+                app.state.spend.add(today, cost_usd(used))
+                with store.lock:
+                    conv.busy = False
+                    conv.last_used_at = now_fn()
+
+        threading.Thread(target=work, daemon=True).start()
+
+        async def events():
+            while True:
+                kind, piece = await queue.get()
+                if kind == "text":
+                    yield _event("text", {"text": piece})
+                    continue
+                if kind == "done":
+                    left = settings.messages_per_conversation - conv.messages_sent
+                    yield _event("done", {"finished": conv.session.finished, "messages_left": left})
+                else:
+                    yield _event("error", {"detail": MESSAGES["api_failed"]})
+                return
+
+        return EventSourceResponse(events())
+
+    @app.get("/api/sessions/{sid}/result")
+    def get_result(sid: str):
+        conv = conversation(sid)
+        if conv is None:
+            return _error(404, "expired")
+        if not conv.session.finished:
+            return _error(409, "not_ready")
+        result = build_result(conv.session)
+        result |= {"baseline": BASELINE, "table_note": TABLE_NOTE, "disclaimer": DISCLAIMER_TEXT}
+        return result
+
+    @app.delete("/api/sessions/{sid}", status_code=204)
+    def end_session(sid: str):
+        sweep()
+        conv = store.remove(sid)
+        if conv is None:
+            return _error(404, "expired")
+        log_end(conv, "ended")
+        return Response(status_code=204)
+
+    app.frontend("/", directory=STATIC)
+    return app
+
+
+app = create_app(Settings.from_env(os.environ), default_client_factory)

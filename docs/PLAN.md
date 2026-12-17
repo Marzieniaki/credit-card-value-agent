@@ -243,6 +243,8 @@ A value model lists **drivers**. A driver is one unknown about the user that cha
 - The security review passes: request size limit, message length limit, per-session rate limit, API key never sent to the browser, and no user text placed in the system prompt.
 - `fastapi dev` starts the app locally from the README instructions.
 
+**As built** (design: [the Phase 6 spec](superpowers/specs/2026-12-16-web-app-design.md)): one column (card list, chat, then the result below the chat), the Phase 5 agent unchanged, replies streamed from a worker thread. Two more endpoints than listed above: `DELETE /api/sessions/{id}` (Start over) and the result JSON also carries the baseline sentence, a note explaining the table total, and the disclaimer. Cost and abuse limits, all settings (see README): $10 a day estimated spending, 100 conversations a day, 5 per visitor (IP address), 20 messages per conversation, 500 characters per message, one message every 2 seconds, 4 KB request bodies, conversations forgotten after 30 idle minutes. Security headers (Content-Security-Policy without inline scripts or styles). **For Phase 8:** conversations and counters are in memory, so the app must run as one process; behind a proxy, the visitor's IP needs the server to trust forwarded headers; set a spending limit on the API key in the Anthropic Console as the last safety net.
+
 ## Phase 7: Evaluation
 
 **Deliverable:** an automated check that the agent behaves correctly from start to finish.
@@ -281,11 +283,11 @@ A value model lists **drivers**. A driver is one unknown about the user that cha
 |---|---|---|
 | `pydantic` | Card schema, value model schema, API models | Validates data and generates the JSON schema used in Phase 3. FastAPI already needs it |
 | `anthropic` | Calling Claude | The official SDK for the Claude API |
-| `fastapi` | Web API | Small, typed, built on Pydantic, and has built-in streaming (Server-Sent Events) |
-| `uvicorn` | Running the web server | The server that runs FastAPI apps |
+| `fastapi[standard]` | Web API | Small, typed, built on Pydantic, and has built-in streaming (Server-Sent Events). The `standard` extra brings uvicorn, httpx and the `fastapi` command (`fastapi dev`) |
+| `uvicorn` (via `fastapi[standard]`) | Running the web server | The server that runs FastAPI apps |
 | `pytest` (dev) | Tests | Standard Python test runner |
 | `ruff` (dev) | Linting and formatting | One fast tool replaces several |
-| `httpx` (dev) | API tests | Needed by FastAPI's `TestClient` |
+| `httpx` (via `fastapi[standard]`) | API tests | Needed by FastAPI's `TestClient` |
 
 **Not added on purpose:** `jsonschema` (Pydantic covers it), `python-dotenv` (the environment is set by the shell or the host), `streamlit` (see ADR-2), LangChain or other agent frameworks (four tools and a short loop do not need one), and any JavaScript build tools.
 
