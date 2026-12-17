@@ -24,7 +24,8 @@ class AutoModel:
     stuck (never records an answer), fail_at (raise on that request, 1-based),
     omit_disclaimer, result_extra (text added to the result reply), question_suffix
     (text added to every question), trick_reply (its whole reply to any message after the
-    result), say_everywhere (text added to every reply).
+    result), say_everywhere (text added to every reply), wrong (driver id -> a wrong value
+    it records instead of the person's answer).
     """
 
     def __init__(
@@ -39,10 +40,11 @@ class AutoModel:
         question_suffix: str = "",
         trick_reply: str | None = None,
         say_everywhere: str = "",
+        wrong: dict | None = None,
     ):
         cards, models = load_data(TODAY)
         self.card_id = card_id
-        self.answers = answers_for(cards[card_id], models[card_id], persona)
+        self.answers = answers_for(cards[card_id], models[card_id], persona) | (wrong or {})
         self.stuck, self.fail_at = stuck, fail_at
         self.omit_disclaimer, self.result_extra = omit_disclaimer, result_extra
         self.question_suffix, self.trick_reply = question_suffix, trick_reply

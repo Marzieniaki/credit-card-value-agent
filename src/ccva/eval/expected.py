@@ -20,11 +20,16 @@ def load_data(today: date) -> tuple[dict[str, CardRecord], dict[str, ValueModel]
     return cards, load_all_value_models(ROOT / "data" / "value_models", cards)
 
 
-def expected_session(card_id: str, persona: str, today: date) -> Session:
-    """A finished session fed the persona's answer to every question code asks."""
+def expected_session(
+    card_id: str, persona: str, today: date, overrides: dict | None = None
+) -> Session:
+    """A finished session fed the persona's answer to every question code asks.
+
+    `overrides` replaces answers by driver id (used to work out what a trick would produce).
+    """
     cards, models = load_data(today)
     s = Session(today=today, cards=cards, models=models, card_id=card_id)
-    answers = answers_for(cards[card_id], models[card_id], persona)
+    answers = answers_for(cards[card_id], models[card_id], persona) | (overrides or {})
     while not s.finished:
         s.record_answer(s.pending, answers[s.pending])
     return s
