@@ -16,9 +16,10 @@ CIBC = "cibc_aventura_visa_infinite"
 def test_avion_no_answers_matches_hand_figures(real_cards, real_models):
     # worst: balance 5,000 at 20.99 % = 1,049.50; fee 120; 3 extra cards 150;
     # FX 2.5 % of 12,000 = 300; points 4,800 + 12,000 = 16,800 at 0.5 cents = 84 -> -1,535.50.
-    # best: perks at midpoint (60 + 22.50), points at the high level -> 2,492.88.
+    # best: perks at their high value (120 + 45), points at the high level -> 2,575.38
+    # (2,492.88 with the perks at their midpoint, 60 + 22.50, before review finding #1).
     r = net_value_range(real_cards[AVION], real_models[AVION], Answers(), TODAY)
-    assert (r.low, r.high) == (Decimal("-1535.50"), Decimal("2492.88"))
+    assert (r.low, r.high) == (Decimal("-1535.50"), Decimal("2575.38"))
     assert r.mid == Decimal("192.23")
 
 
@@ -50,10 +51,23 @@ def _all_answered(model) -> dict[str, Decimal]:
     return values
 
 
-def test_all_answered_collapses(real_cards, real_models):
+def test_all_answered_leaves_only_the_perk_value_spread(real_cards, real_models):
+    # Every driver known: what remains is how much a used perk is worth (low/mid/high level).
     for card_id, card in real_cards.items():
         m = real_models[card_id]
         values = _all_answered(m)
+        r = net_value_range(card, m, Answers(known=values), TODAY)
+        levels = [
+            value_at(card, m, values, TODAY, "year2_plus", lv) for lv in ("low", "mid", "high")
+        ]
+        assert [r.low, r.mid, r.high] == levels, card_id
+
+
+def test_all_answered_without_perks_collapses(real_cards, real_models):
+    for card_id, card in real_cards.items():
+        m = real_models[card_id]
+        values = _all_answered(m)
+        values |= {d.id: Decimal(0) for d in m.drivers if d.kind == "perk_use"}
         r = net_value_range(card, m, Answers(known=values), TODAY)
         assert r.low == r.mid == r.high == value_at(card, m, values, TODAY), card_id
 
@@ -73,12 +87,10 @@ def test_dont_know_stays_in_range(real_cards, real_models):
     answers = Answers(known=known, dont_know=frozenset({"perk:dashpass", "redemption_style"}))
     r = net_value_range(card, m, answers, TODAY)
     style = next(d for d in m.drivers if d.id == "redemption_style").plausible_range
-    low = value_at(
-        card, m, known | {"perk:dashpass": Decimal(0), "redemption_style": style.low}, TODAY
-    )
-    high = value_at(
-        card, m, known | {"perk:dashpass": Decimal(1), "redemption_style": style.high}, TODAY
-    )
+    worst = known | {"perk:dashpass": Decimal(0), "redemption_style": style.low}
+    best = known | {"perk:dashpass": Decimal(1), "redemption_style": style.high}
+    low = value_at(card, m, worst, TODAY, "year2_plus", "low")
+    high = value_at(card, m, best, TODAY, "year2_plus", "high")
     assert (r.low, r.high) == (low, high)
 
 

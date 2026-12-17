@@ -39,7 +39,7 @@ Phase 5's agent calls this after every answer. It never chooses questions itself
 
 ## Decisions already made with Marzieh
 
-- **Perks count at their midpoint value.** The card file gives each perk a value range (DashPass $0–$120). No question narrows that, so for every figure here a used perk counts at its midpoint; the final explanation (Phase 5) shows the perk's range. In calculator terms: always use `year2_plus.mid`. Every evaluation sets `redemption_style` (from the driver), so points are valued at that level and `mid` differs from `low`/`high` only through perk values.
+- **Superseded in Phase 5 (final review, option A):** the worst case now counts perks at their lowest value and the best case at their highest (calculator `low` / `high`), the typical case at the midpoint; see the agent design. Original text: **Perks count at their midpoint value.** The card file gives each perk a value range (DashPass $0–$120). No question narrows that, so for every figure here a used perk counts at its midpoint; the final explanation (Phase 5) shows the perk's range. In calculator terms: always use `year2_plus.mid`. Every evaluation sets `redemption_style` (from the driver), so points are valued at that level and `mid` differs from `low`/`high` only through perk values.
 - **Approach A**, with B as the test referee.
 
 ## The design

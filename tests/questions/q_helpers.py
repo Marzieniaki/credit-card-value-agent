@@ -67,7 +67,7 @@ def model_for(card: CardRecord, chance: str = "0.5") -> ValueModel:
 
 
 def brute_force_range(
-    card, model, answers, today, year="year2_plus", low_level="mid", high_level="mid"
+    card, model, answers, today, year="year2_plus", low_level="low", high_level="high"
 ):
     """Referee: over every combination of low/high ends of the unknowns, the minimum value at
     `low_level` and the maximum value at `high_level`, for the given year."""

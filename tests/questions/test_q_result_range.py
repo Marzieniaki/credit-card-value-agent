@@ -65,9 +65,9 @@ def test_result_range_referee(real_cards, real_models, year, state):
         assert r.low <= r.mid <= r.high
 
 
-def test_defaults_unchanged(real_cards, real_models):
+def test_net_value_range_is_the_year2_headline(real_cards, real_models):
     r = net_value_range(real_cards[AVION], real_models[AVION], Answers(), TODAY)
-    assert _triple(r) == (Decimal("-1535.50"), Decimal("192.23"), Decimal("2492.88"))
+    assert _triple(r) == (Decimal("-1535.50"), Decimal("192.23"), Decimal("2575.38"))
 
 
 def test_all_known_no_perks_is_one_number(real_cards, real_models):

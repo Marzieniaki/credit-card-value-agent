@@ -176,7 +176,7 @@ A value model lists **drivers**. A driver is one unknown about the user that cha
 **Interfaces produced** (design: [specs/2026-12-16-question-selection-design.md](superpowers/specs/2026-12-16-question-selection-design.md))
 - `ccva.questions.Answers`: known values by driver ID, in the driver's unit (yes/no as 1 or 0, redemption style as the chosen level's cents value), plus the drivers answered "I don't know", which keep their plausible range and are reported as assumptions.
 - `ccva.questions.check_answers(model, answers) -> Answers`: raises `AnswerError` naming the driver if an answer does not fit.
-- `ccva.questions.net_value_range(card, model, answers, today) -> MoneyRange`: the year 2+ net value (calculator `mid`, so perks count at their midpoint value) with every unknown at its worst case (`low`), typical (`mid`) and best case (`high`). A yes/no driver at a typical chance counts as an expected value.
+- `ccva.questions.net_value_range(card, model, answers, today) -> MoneyRange`: the year 2+ net value with every unknown at its worst case (`low`, perks at their lowest value), typical (`mid`, perks at their midpoint) and best case (`high`, perks at their highest value). Since Phase 5 this is the same as the agent's year 2+ headline range, so the verdict and the range always agree. A yes/no driver at a typical chance counts as an expected value.
 - `ccva.questions.decide(card, model, answers, asked, today) -> Decision`: `status` is `ask`, `worth_it`, `not_worth_it` or `depends`, with the driver to ask and the value range.
 - `ccva.questions.next_question(card, model, answers, asked, today) -> Driver | None`
 
