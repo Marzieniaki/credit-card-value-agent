@@ -6,6 +6,7 @@ from q_helpers import TODAY, make_card, model_for
 
 from ccva.questions import (
     MAX_QUESTIONS,
+    MIN_QUESTIONS,
     Answers,
     Decision,
     decide,
@@ -52,7 +53,7 @@ def test_choose_skips_not_askable(real_models):
 def test_clear_worth_it_before_any_question():
     card = make_card(fees={"fx_fee_percent": 0, "purchase_apr": 0, "cash_advance_apr": 22})
     # worst: everything_else low 400 x 12 x 1 % = 48 > 0 (APR 0, so the balance costs nothing)
-    d = decide(card, model_for(card), Answers(), 0, TODAY)
+    d = decide(card, model_for(card), Answers(), MIN_QUESTIONS, TODAY)
     assert (d.status, d.driver, d.value_range.low) == ("worth_it", None, Decimal("48.00"))
 
 
@@ -73,7 +74,7 @@ def test_clear_not_worth_it_before_any_question():
     }
     card = make_card(earn_rules=[rule], card_fee=fee)
     # best: nothing earned, balance 0, fee 100 -> -100
-    d = decide(card, model_for(card), Answers(), 0, TODAY)
+    d = decide(card, model_for(card), Answers(), MIN_QUESTIONS, TODAY)
     assert (d.status, d.driver, d.value_range.high) == ("not_worth_it", None, Decimal("-100.00"))
 
 
@@ -116,8 +117,8 @@ def _play_dont_know(card, model):
 def test_cap_on_preferred_with_dont_know(real_cards, real_models):
     assert len(real_models[PREFERRED].drivers) == 12
     d, asked_ids = _play_dont_know(real_cards[PREFERRED], real_models[PREFERRED])
-    assert d.status == "depends" and len(asked_ids) == MAX_QUESTIONS == 8
-    assert len(set(asked_ids)) == 8
+    assert d.status == "depends" and len(asked_ids) == MAX_QUESTIONS == 10
+    assert len(set(asked_ids)) == 10
 
 
 def test_dont_know_never_asked_again(real_cards, real_models):
@@ -129,7 +130,7 @@ def test_dont_know_never_asked_again(real_cards, real_models):
 
 
 def test_asked_above_cap_is_depends(real_cards, real_models):
-    d = decide(real_cards[AVION], real_models[AVION], Answers(), 9, TODAY)
+    d = decide(real_cards[AVION], real_models[AVION], Answers(), MAX_QUESTIONS, TODAY)
     assert (d.status, d.driver) == ("depends", None)
 
 
@@ -156,7 +157,7 @@ def test_nothing_askable_is_depends(real_cards, real_models):
 def test_next_question_matches_decide(real_cards, real_models):
     card, m = real_cards[AVION], real_models[AVION]
     assert next_question(card, m, Answers(), 0, TODAY).id == "carried_balance"
-    assert next_question(card, m, Answers(), 8, TODAY) is None
+    assert next_question(card, m, Answers(), MAX_QUESTIONS, TODAY) is None
 
 
 def test_decision_is_frozen(real_cards, real_models):
@@ -171,12 +172,34 @@ def test_decision_is_frozen(real_cards, real_models):
 
 def test_zero_swing_driver_is_never_asked(real_cards, real_models):
     # Wealthsimple: foreign spend earns 0 % and has no FX fee, so its swing is exactly 0.
-    # With everything else "don't know", asking it would waste a question: stop instead.
+    # With everything else "don't know" and 5 already asked, asking it would waste a
+    # question: stop instead.
+    ws = "wealthsimple_visa_infinite_plus"
+    m = real_models[ws]
+    others = frozenset(d.id for d in m.drivers if d.id != "spend:foreign_currency")
+    d = decide(real_cards[ws], m, Answers(dont_know=others), MIN_QUESTIONS, TODAY)
+    assert (d.status, d.driver) == ("depends", None)
+
+
+def test_limits_are_five_and_ten():
+    assert (MIN_QUESTIONS, MAX_QUESTIONS) == (5, 10)
+
+
+def test_certain_verdict_keeps_asking_below_five():
+    # the clear worth-it card: certain before any answer, but fewer than 5 were asked
+    card = make_card(fees={"fx_fee_percent": 0, "purchase_apr": 0, "cash_advance_apr": 22})
+    m = model_for(card)
+    d = decide(card, m, Answers(), 0, TODAY)
+    assert d.status == "ask" and d.driver is not None
+
+
+def test_zero_swing_driver_is_asked_below_five(real_cards, real_models):
+    # same Wealthsimple case at 4 asked: the only question left is asked to reach 5
     ws = "wealthsimple_visa_infinite_plus"
     m = real_models[ws]
     others = frozenset(d.id for d in m.drivers if d.id != "spend:foreign_currency")
     d = decide(real_cards[ws], m, Answers(dont_know=others), 4, TODAY)
-    assert (d.status, d.driver) == ("depends", None)
+    assert (d.status, d.driver.id) == ("ask", "spend:foreign_currency")
 
 
 def test_choose_skips_zero_swings(real_models):

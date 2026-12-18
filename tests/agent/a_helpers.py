@@ -7,7 +7,7 @@ from pathlib import Path
 
 from ccva.agent.session import Session
 from ccva.cards import load_all_cards
-from ccva.questions import Answers, decide
+from ccva.questions import MIN_QUESTIONS, Answers, decide
 from ccva.value_model import load_all_value_models
 
 ROOT = Path(__file__).parent.parent.parent
@@ -34,7 +34,9 @@ def finished_session(card_id: str, known: dict, dont_know=(), today: date = TODA
     s.answers = Answers(
         known={k: Decimal(v) for k, v in known.items()}, dont_know=frozenset(dont_know)
     )
-    s.decision = decide(s.cards[card_id], s.models[card_id], s.answers, 1, today)
+    # the interview is over, so at least MIN_QUESTIONS were asked
+    s.asked = max(len(known) + len(dont_know), MIN_QUESTIONS)
+    s.decision = decide(s.cards[card_id], s.models[card_id], s.answers, s.asked, today)
     s.pending = None
     s.finished = True
     return s

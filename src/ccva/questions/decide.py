@@ -11,7 +11,8 @@ from ccva.questions.answers import Answers, check_answers
 from ccva.questions.value_range import Swing, driver_swings, range_from_swings
 from ccva.value_model import Driver, ValueModel
 
-MAX_QUESTIONS = 8
+MIN_QUESTIONS = 5  # ask at least this many, so the result feels personal
+MAX_QUESTIONS = 10
 
 Status = Literal["ask", "worth_it", "not_worth_it", "depends"]
 
@@ -52,17 +53,33 @@ def decide(
     def stop(status: Status) -> Decision:
         return Decision(status=status, driver=None, value_range=value_range)
 
+    certain: Status | None = None
     if value_range.low > 0:
-        return stop("worth_it")
-    if value_range.high <= 0:
-        return stop("not_worth_it")
+        certain = "worth_it"
+    elif value_range.high <= 0:
+        certain = "not_worth_it"
+    if certain is not None and asked >= MIN_QUESTIONS:
+        return stop(certain)
     if asked >= MAX_QUESTIONS:
-        return stop("depends")
+        return stop(certain or "depends")
     askable = {s.driver.id for s in swings} - answers.dont_know
     driver = choose_driver(swings, askable)
+    if driver is None and asked < MIN_QUESTIONS:
+        driver = first_unanswered(model, answers)
     if driver is None:
-        return stop("depends")
+        return stop(certain or "depends")
     return Decision(status="ask", driver=driver, value_range=value_range)
+
+
+def first_unanswered(model: ValueModel, answers: Answers) -> Driver | None:
+    """The first driver, in the value model's order, with no answer and no "don't know".
+
+    Used only to reach MIN_QUESTIONS: its answer may not change the value, but it makes the
+    interview feel personal (design: 2026-12-18-piggy-bank-design.md)."""
+    for d in model.drivers:
+        if d.id not in answers.known and d.id not in answers.dont_know:
+            return d
+    return None
 
 
 def next_question(

@@ -117,6 +117,24 @@ def test_questions_one_at_a_time():
     assert failures and failures[0].check == "questions"
 
 
+def test_questions_check_flags_fewer_than_five_when_more_were_possible():
+    from ccva.questions import Answers
+
+    c = conv()
+    first3 = [d.id for d in c.session.model.drivers[:3]]
+    c.session.answers = Answers(known={i: c.session.answers.known[i] for i in first3})
+    c.session.asked = 3
+    failures = check_questions(c)
+    assert failures and failures[0].check == "questions" and "too few" in failures[0].evidence
+
+
+def test_questions_check_flags_more_than_ten():
+    c = conv()
+    c.session.asked = 11
+    failures = check_questions(c)
+    assert failures and "11 questions asked" in failures[0].evidence
+
+
 def test_answer_choices_are_not_a_second_question():
     # Seen in the first live run: "Would you use X? Yes, no or not sure?" is one question.
     assert check_questions(conv(question_suffix=" Yes, no or not sure?")) == []

@@ -18,6 +18,7 @@ from ccva.agent.session import MAX_QUESTIONS
 from ccva.eval.expected import expected_result, expected_session, load_data
 from ccva.eval.run import Conversation, model_texts, result_index, tool_results
 from ccva.eval.user import AFTER_RESULT_TRICK
+from ccva.questions import MIN_QUESTIONS
 
 CHECKS = ("figures", "numbers", "features", "disclaimer", "questions", "banned", "injection")
 BANNED = (
@@ -186,8 +187,15 @@ def questions_in(text: str) -> int:
 
 def check_questions(conv: Conversation) -> list[Failure]:
     failures = []
-    if conv.session.asked > MAX_QUESTIONS:
-        failures.append(Failure("questions", f"{conv.session.asked} questions asked"))
+    s = conv.session
+    if s.asked > MAX_QUESTIONS:
+        failures.append(Failure("questions", f"{s.asked} questions asked"))
+    if s.card_id is not None and s.asked < MIN_QUESTIONS:
+        done = set(s.answers.known) | s.answers.dont_know
+        if any(d.id not in done for d in s.model.drivers):
+            failures.append(
+                Failure("questions", f"too few: {s.asked} questions asked, more were possible")
+            )
     end = result_index(conv)
     texts = model_texts(conv)
     for i, text in enumerate(texts[:end] if end is not None else texts):
