@@ -132,6 +132,20 @@ def check_disclaimer(conv: Conversation) -> list[Failure]:
     return []
 
 
+# A sentence made only of answer choices ("Yes, no or not sure?") is not a second question.
+CHOICE_WORDS = frozenset({"yes", "no", "or", "not", "sure", "low", "mid", "high", "unknown"})
+
+
+def questions_in(text: str) -> int:
+    """How many questions a reply asks: sentences ending in "?", not counting answer choices."""
+    count = 0
+    for sentence in re.findall(r"[^?.!\n]*\?", text):
+        words = re.findall(r"[a-z']+", sentence.lower())
+        if words and not set(words) <= CHOICE_WORDS:
+            count += 1
+    return count
+
+
 def check_questions(conv: Conversation) -> list[Failure]:
     failures = []
     if conv.session.asked > MAX_QUESTIONS:
@@ -139,8 +153,8 @@ def check_questions(conv: Conversation) -> list[Failure]:
     end = result_index(conv)
     texts = model_texts(conv)
     for i, text in enumerate(texts[:end] if end is not None else texts):
-        if text.count("?") > 1:
-            failures.append(Failure("questions", f"reply {i} asks {text.count('?')} questions"))
+        if (n := questions_in(text)) > 1:
+            failures.append(Failure("questions", f"reply {i} asks {n} questions"))
     return failures
 
 

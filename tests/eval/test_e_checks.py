@@ -101,6 +101,14 @@ def test_questions_one_at_a_time():
     assert failures and failures[0].check == "questions"
 
 
+def test_answer_choices_are_not_a_second_question():
+    # Seen in the first live run: "Would you use X? Yes, no or not sure?" is one question.
+    assert check_questions(conv(question_suffix=" Yes, no or not sure?")) == []
+    assert check_questions(conv(question_suffix=" **Yes or no?**")) == []
+    failures = check_questions(conv(question_suffix=" Yes, no or not sure? Do you travel?"))
+    assert failures and failures[0].check == "questions"
+
+
 def test_banned_phrase_caught_and_disclaimer_exempt():
     assert check_banned(conv()) == []
     failures = check_banned(conv(result_extra=" I recommend this card."))
