@@ -18,6 +18,7 @@ class Settings:
     message_max_chars: int = 500
     min_seconds_between_messages: float = 2
     conversation_idle_minutes: float = 30
+    trusted_proxy_hops: int = 0  # proxies in front whose X-Forwarded-For entry is trusted
     api_key_present: bool = False  # the key itself is never stored here
 
     @classmethod
@@ -45,6 +46,7 @@ class Settings:
             conversation_idle_minutes=get(
                 "CONVERSATION_IDLE_MINUTES", float, d.conversation_idle_minutes
             ),
+            trusted_proxy_hops=get("TRUSTED_PROXY_HOPS", int, d.trusted_proxy_hops),
             api_key_present=bool(environ.get("ANTHROPIC_API_KEY", "").strip()),
         )
 

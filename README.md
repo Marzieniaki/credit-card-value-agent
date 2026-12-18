@@ -61,6 +61,7 @@ The app protects the key's owner from large bills with limits you can change in 
 | `MESSAGE_MAX_CHARS` | 500 | longest message |
 | `MIN_SECONDS_BETWEEN_MESSAGES` | 2 | per check |
 | `CONVERSATION_IDLE_MINUTES` | 30 | an unused check is forgotten after this |
+| `TRUSTED_PROXY_HOPS` | 0 | proxies in front of the app whose `X-Forwarded-For` entry is trusted (1 on Render; 0 when run directly) |
 
 Conversations and counters live in the server's memory: run it as one process, and a restart forgets them.
 

@@ -36,6 +36,7 @@ from ccva.web.store import (
     cost_usd,
     log_end,
 )
+from ccva.web.visitor import visitor_key
 
 log = logging.getLogger("ccva.web")
 
@@ -183,7 +184,11 @@ def create_app(
             return _error(503, "no_key")
         if app.state.spend.over(today):
             return _error(429, "limit")
-        visitor = request.client.host if request.client else "unknown"
+        visitor = visitor_key(
+            request.client.host if request.client else None,
+            request.headers.get("x-forwarded-for"),
+            settings.trusted_proxy_hops,
+        )
         with start_lock:
             if not app.state.visitors.has_room(today, visitor):
                 return _error(429, "visitor", n=settings.conversations_per_visitor)
