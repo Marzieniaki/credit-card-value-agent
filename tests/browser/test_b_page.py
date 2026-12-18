@@ -148,3 +148,49 @@ def test_skip_becomes_failure_when_required(monkeypatch):
     monkeypatch.setenv("CCVA_REQUIRE_BROWSER", "0")
     with pytest.raises(pytest.skip.Exception):
         browser_missing("test")
+
+
+def finish_interview(page):
+    for _ in range(12):
+        if page.locator("#result-section").is_visible():
+            break
+        expect(page.locator("#message")).to_be_enabled(timeout=10000)
+        time.sleep(2.1)  # the app allows one message every 2 seconds
+        send(page, "my answer")
+    expect(page.locator("#result-section")).to_be_visible(timeout=10000)
+
+
+def test_piggy_bank_intro_comes_first(page_at):
+    from ccva.agent import INTRO
+
+    page, _, errors = page_at(AutoModel(AVION, "light"))
+    expect(page).to_have_title("Piggy Bank")
+    start_with_keyboard(page)
+    first = page.locator("#chat-log .bubble").first
+    expect(first).to_contain_text(INTRO)
+    expect(first.locator(".who")).to_have_text("Piggy Bank")
+    expect(page.locator("#chat-log .bubble.agent .who").nth(1)).to_have_text("Piggy Bank")
+    assert errors == []
+
+
+def test_result_starts_with_the_summary_card(page_at):
+    page, _, errors = page_at(AutoModel(AVION, "light"))
+    start_with_keyboard(page)
+    finish_interview(page)
+    card = page.locator("#result-section .summary-card")
+    expect(card.locator("h3")).to_have_text("Why it isn't worth it for you")
+    expect(card).to_contain_text("Card fee")
+    expect(card).to_contain_text("−$120")
+    expect(card).to_contain_text("You break even")
+    expect(card).to_contain_text("120 − 120 = 0")
+    expect(card).to_contain_text("Worth it in year 1 for the $550 welcome bonus")
+    # the card comes before the table
+    order = page.evaluate(
+        "() => { const s = document.querySelector('#result-section .summary-card');"
+        " const t = document.querySelector('#result-section table');"
+        " return Boolean(s.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING); }"
+    )
+    assert order
+    # every table row with a working shows it under its label
+    expect(page.locator("#result-section tbody .working").first).to_contain_text("× 12 ×")
+    assert errors == []

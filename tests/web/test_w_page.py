@@ -20,6 +20,14 @@ def test_page_structure():
     assert html.count("<h1") == 1
 
 
+def test_page_is_piggy_bank():
+    html = (STATIC / "index.html").read_text()
+    assert "<title>Piggy Bank</title>" in html
+    assert re.search(r"<h1[^>]*>.*Piggy Bank.*</h1>", html, re.S)
+    assert '<span class="pig" aria-hidden="true">🐷</span>' in html
+    assert "Is this card's fee worth it for you?" in html
+
+
 def test_script_never_injects_html():
     js = (STATIC / "app.js").read_text()
     for banned in (
@@ -71,6 +79,41 @@ def test_focus_ring_is_visible():
     # WCAG 1.4.11: the focus indicator needs 3:1 against the backgrounds it sits on.
     css = (STATIC / "style.css").read_text()
     focus = re.search(r"--focus:\s*(#[0-9a-fA-F]{6})", css).group(1)
-    for background in ("#ffffff", "#f6f6f4"):
+    for background in ("#fffdf7", "#fbf8f1"):
         assert _contrast(focus, background) >= 3, background
     assert re.search(r":focus-visible\s*{[^}]*outline-offset:\s*2px", css)
+
+
+def _colours() -> dict[str, str]:
+    css = (STATIC / "style.css").read_text()
+    return dict(re.findall(r"--([a-z-]+):\s*(#[0-9a-fA-F]{6})", css))
+
+
+def test_piggy_bank_colours():
+    c = _colours()
+    assert c["page"] == "#fbf8f1" and c["header-bg"] == "#f2e6cc"
+    assert c["agent-bg"] == "#fffdf7" and c["agent-border"] == "#e3d8c0"
+    assert c["user-bg"] == "#6b5427" and c["user-text"] == "#ffffff"
+    assert c["card-bg"] == "#fffdf7" and c["card-border"] == "#d8cbb0"
+    assert c["gain"] == "#1f6b3a" and c["cost"] == "#a4161a"
+
+
+def test_text_contrast_is_at_least_4_5():
+    # WCAG 1.4.3: normal text needs 4.5:1 on every background it sits on
+    c = _colours()
+    backgrounds = [c["page"], c["surface"], c["header-bg"], c["agent-bg"], c["card-bg"]]
+    for fg in ("text", "muted"):
+        for bg in backgrounds:
+            assert _contrast(c[fg], bg) >= 4.5, (fg, bg)
+    assert _contrast(c["user-text"], c["user-bg"]) >= 4.5
+    assert _contrast(c["accent-text"], c["accent"]) >= 4.5
+    for fg in ("gain", "cost", "accent"):
+        assert _contrast(c[fg], c["card-bg"]) >= 4.5, fg
+
+
+def test_outlines_contrast_is_at_least_3():
+    # WCAG 1.4.11: the answer box and the focus ring need 3:1 against what is around them
+    c = _colours()
+    for bg in (c["surface"], c["page"]):
+        assert _contrast(c["input-border"], bg) >= 3, bg
+        assert _contrast(c["focus"], bg) >= 3, bg
