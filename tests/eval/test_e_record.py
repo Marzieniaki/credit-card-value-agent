@@ -84,6 +84,15 @@ def test_failed_live_conversation_is_not_saved(tmp_path):
     assert row.failures and "RuntimeError" in row.failures[0].evidence
 
 
+def test_model_fault_is_saved_and_replays_the_same_fault(tmp_path):
+    # Review finding: a stuck interview is Claude's fault, so it is recorded (and can be
+    # listed as a known failure); only a crash of the API call itself is not saved.
+    row = live_one(AVION, "light", AutoModel(AVION, "light", stuck=True), TODAY, tmp_path)
+    assert row.failures and row.failures[0].evidence.startswith("stuck on")
+    again = replay(tmp_path / f"{AVION}__light.json")
+    assert again.error is not None and again.error.startswith("stuck on")
+
+
 def test_successful_live_conversation_is_saved(tmp_path):
     row = live_one(AVION, "light", AutoModel(AVION, "light"), TODAY, tmp_path)
     assert row.failures == []

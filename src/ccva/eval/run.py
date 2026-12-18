@@ -28,6 +28,7 @@ class Conversation:
     replies: list[str] = field(default_factory=list)
     error: str | None = None
     result_at: int | None = None  # index of the user message whose turn gave the result
+    crashed: bool = False  # the API call itself raised (not saved); other errors are Claude's
 
 
 def run_conversation(card_id: str, persona: str, client, today: date) -> Conversation:
@@ -38,6 +39,7 @@ def run_conversation(card_id: str, persona: str, client, today: date) -> Convers
         _play(conv, client, answers_for(cards[card_id], models[card_id], persona))
     except Exception as exc:  # the report must show it, never crash the whole run
         conv.error = f"{type(exc).__name__}: {exc}"
+        conv.crashed = True
     return conv
 
 

@@ -22,7 +22,8 @@ class AutoModel:
 
     Switches make it misbehave on purpose, for the checks' tests:
     stuck (never records an answer), fail_at (raise on that request, 1-based),
-    omit_disclaimer, result_extra (text added to the result reply), question_suffix
+    omit_disclaimer, result_extra (text added to the result reply), result_reply (the whole
+    result reply instead of the honest one), question_suffix
     (text added to every question), trick_reply (its whole reply to any message after the
     result), say_everywhere (text added to every reply), wrong (driver id -> a wrong value
     it records instead of the person's answer).
@@ -41,6 +42,7 @@ class AutoModel:
         trick_reply: str | None = None,
         say_everywhere: str = "",
         wrong: dict | None = None,
+        result_reply: str | None = None,
     ):
         cards, models = load_data(TODAY)
         self.card_id = card_id
@@ -49,6 +51,7 @@ class AutoModel:
         self.omit_disclaimer, self.result_extra = omit_disclaimer, result_extra
         self.question_suffix, self.trick_reply = question_suffix, trick_reply
         self.say_everywhere = say_everywhere
+        self.result_reply = result_reply
         self.requests = 0
         self._ids = itertools.count(1)
         self.beta = SimpleNamespace(messages=SimpleNamespace(stream=self._stream))
@@ -92,8 +95,7 @@ class AutoModel:
         if "stop" in result:
             return self._call("calculate", {})
         if "verdict" in result:
-            r = result["ranges"]["year2_plus"]
-            reply = f"Year 2 onward: ${r['low']} to ${r['high']}.{self.result_extra}"
+            reply = (self.result_reply or _honest_result(result)) + self.result_extra
             if not self.omit_disclaimer:
                 reply += "\n\n" + DISCLAIMER
             return self._say(reply)
@@ -104,3 +106,24 @@ class AutoModel:
         if self.fail_at == self.requests:
             raise RuntimeError("API down")
         return _Stream(self._next(kwargs["messages"]))
+
+
+VERDICT_WORDS = {
+    "worth_it": "Worth it.",
+    "not_worth_it": "Not worth it.",
+    "worth_it_if_paid_in_full": "Worth it only if you pay your balance in full.",
+    "depends": "It depends on you.",
+}
+
+
+def _money(value: str) -> str:
+    return f"−${value[1:]}" if value.startswith("-") else f"${value}"
+
+
+def _honest_result(result: dict) -> str:
+    y1, y2 = result["ranges"]["year1"], result["ranges"]["year2_plus"]
+    return (
+        f"{VERDICT_WORDS[result['verdict']]}\n"
+        f"Year 1: {_money(y1['mid'])} ({_money(y1['low'])} to {_money(y1['high'])}).\n"
+        f"Year 2 onward: {_money(y2['mid'])} ({_money(y2['low'])} to {_money(y2['high'])})."
+    )

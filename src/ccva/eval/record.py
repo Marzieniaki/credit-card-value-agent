@@ -170,9 +170,10 @@ def recording_path(folder: Path, card_id: str, persona: str) -> Path:
 
 
 def live_one(card_id: str, persona: str, client, today: date, folder: Path) -> Row:
-    """One live conversation: recorded and saved only if it ran without an error."""
+    """One live conversation. Saved unless the API call crashed: a fault of Claude's (stuck,
+    no result) is kept, so replay shows it and it can be listed as a known failure."""
     rec = RecordingClient(client)
     conv = run_conversation(card_id, persona, rec, today)
-    if conv.error is None:
+    if not conv.crashed:
         save_recording(recording_path(folder, card_id, persona), conv, rec.turns)
     return Row(card_id, persona, run_checks(conv), conv.session.asked, dict(conv.session.tokens))

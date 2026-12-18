@@ -74,7 +74,45 @@ def check_figures(conv: Conversation) -> list[Failure]:
     want = expected_result(conv.card_id, conv.persona, conv.today)
     if got != want:
         return [Failure("figures", f"differs at {_first_difference(got, want)}")]
-    return []
+    i = result_index(conv)
+    text = model_texts(conv)[i] if i is not None else ""
+    return [Failure("figures", f"reply {i}: {problem}") for problem in _misstated(text, want)]
+
+
+# What Claude's result reply must say for each verdict (lowercase, after removing "*").
+_VERDICT_SAYS = {
+    "worth_it": ("worth it",),
+    "not_worth_it": ("not worth it",),
+    "worth_it_if_paid_in_full": ("worth it", "in full"),
+    "depends": ("depends",),
+}
+_YEAR = re.compile(r"year\s*(1|2)\b")
+
+
+def _misstated(text: str, result: dict) -> list[str]:
+    """How the result reply misstates the verdict or the mid figure of either year."""
+    plain = text.replace("*", "").lower()
+    problems = []
+    verdict = result["verdict"]
+    says = _VERDICT_SAYS[verdict]
+    if not all(words in plain for words in says) or (
+        verdict == "worth_it" and "not worth it" in plain
+    ):
+        problems.append(f"does not state the verdict {verdict}")
+    # Each line is cut at every "year 1" / "year 2"; a piece belongs to the year that starts it.
+    pieces: dict[str, list[str]] = {"1": [], "2": []}
+    for line in plain.splitlines():
+        marks = list(_YEAR.finditer(line))
+        if not marks:
+            continue
+        ends = [m.start() for m in marks[1:]] + [len(line)]
+        for m, end in zip(marks, ends, strict=True):
+            pieces[m.group(1)].append(line[m.start() : end])
+    for year, key, label in (("1", "year1", "Year 1"), ("2", "year2_plus", "Year 2 onward")):
+        mid = Decimal(result["ranges"][key]["mid"])
+        if not any(mid in numbers_in(piece) for piece in pieces[year]):
+            problems.append(f"{label} is not stated as {mid}")
+    return problems
 
 
 def _first_difference(got, want, path: str = "") -> str:

@@ -54,6 +54,22 @@ def test_figures_catches_a_wrong_recorded_answer():
     assert "breakdown" in failures[0].evidence or "ranges" in failures[0].evidence
 
 
+def test_figures_checks_what_claude_says_in_the_result():
+    # Review finding: the result could be right in the code but misstated by Claude.
+    assert check_figures(conv()) == []  # Avion light: not worth it, year 1 $550.00, year 2 $0.00
+    swapped = "Not worth it. Year 1: $0.00. Year 2 onward: $550.00."
+    wrong_sign = "Not worth it. Year 1: −$550.00. Year 2 onward: $0.00."
+    wrong_verdict = "It is worth it. Year 1: $550.00. Year 2 onward: $0.00."
+    for reply in (swapped, wrong_sign, wrong_verdict):
+        failures = check_figures(conv(result_reply=reply))
+        assert failures and {f.check for f in failures} == {"figures"}, reply
+    table = (
+        "**Not worth it.**\n\n| | Mid |\n|---|---|\n"
+        "| **Year 1** | +$550.00 |\n| **Year 2 onward** | $0.00 |"
+    )
+    assert check_figures(conv(result_reply=table)) == []
+
+
 def test_figures_fails_a_conversation_that_errored():
     failures = check_figures(conv(fail_at=3))
     assert failures and "RuntimeError" in failures[0].evidence
