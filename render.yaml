@@ -1,0 +1,21 @@
+# Render Blueprint for the public demo (see docs/DEPLOY.md). Render reads this file when the
+# service is created from the repo, and on every later deploy.
+services:
+  - type: web
+    name: credit-card-value-agent
+    runtime: python
+    plan: free # sleeps after 15 idle minutes; the first visit then takes about a minute
+    branch: main
+    autoDeployTrigger: checksPass # deploy a push to main only after CI passes
+    # uv is added automatically because uv.lock is in the repo root. Runtime packages only.
+    buildCommand: uv sync --frozen --no-dev
+    # One process (conversations and counters live in memory); no access log (it holds IPs).
+    startCommand: uv run --no-sync uvicorn ccva.web.app:app --host 0.0.0.0 --port $PORT --workers 1 --no-access-log
+    healthCheckPath: /api/cards
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false # pasted in Render's dashboard; never stored in git
+      - key: DAILY_SPEND_LIMIT_USD
+        value: "3" # each wake-up resets the in-memory counter, so keep it low
+      - key: TRUSTED_PROXY_HOPS
+        value: "1" # Render's proxy appends the visitor's address; checked in DEPLOY.md step 3

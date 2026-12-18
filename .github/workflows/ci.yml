@@ -11,6 +11,9 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      # The matrix version wins over .python-version (which pins Render's runtime to 3.11).
+      UV_PYTHON: ${{ matrix.python-version }}
     strategy:
       fail-fast: false
       matrix:
@@ -25,6 +28,9 @@ jobs:
 
       - name: Install Python and dependencies
         run: uv sync --locked --python ${{ matrix.python-version }}
+
+      - name: Check the job runs the matrix Python
+        run: uv run python -c "import sys; v = '${{ matrix.python-version }}'; assert sys.version.startswith(v + '.'), sys.version"
 
       - name: Install the browser for the page tests (inside .venv)
         run: uv run playwright install --with-deps chromium

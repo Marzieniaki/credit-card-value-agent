@@ -4,7 +4,7 @@ An AI agent that estimates whether a specific Canadian credit card is worth gett
 
 Pick a card and answer a few questions about how you spend. The agent returns the card's estimated **net annual value**: rewards, sign-up bonus and perks you would use, minus the annual fee, foreign-exchange fees and interest. The value is shown as a **range**, with the **break-even point**, **year 1** and **year 2+** shown separately, and every assumption listed.
 
-> **Status: Phases 0–7 done.** The agent works as a web page and as a terminal chat for 5 Canadian cards, and an end-to-end evaluation checks it. Next: Phase 8, release. See [docs/PLAN.md](docs/PLAN.md).
+> **Status: Phases 0–7 done.** The agent works as a web page and as a terminal chat for 5 Canadian cards, and an end-to-end evaluation checks it. Phase 8 (release) is in progress: the app is ready to deploy on Render ([docs/DEPLOY.md](docs/DEPLOY.md)). See [docs/PLAN.md](docs/PLAN.md).
 
 ## How it works
 
@@ -61,6 +61,7 @@ The app protects the key's owner from large bills with limits you can change in 
 | `MESSAGE_MAX_CHARS` | 500 | longest message |
 | `MIN_SECONDS_BETWEEN_MESSAGES` | 2 | per check |
 | `CONVERSATION_IDLE_MINUTES` | 30 | an unused check is forgotten after this |
+| `TRUSTED_PROXY_HOPS` | 0 | proxies in front of the app whose `X-Forwarded-For` entry is trusted (1 on Render; 0 when run directly) |
 
 Conversations and counters live in the server's memory: run it as one process, and a restart forgets them.
 

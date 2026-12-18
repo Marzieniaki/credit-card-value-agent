@@ -1,8 +1,11 @@
 """Task 3: sending a message: the SSE stream, per-conversation limits and spending."""
 
+import logging
 import time
 from decimal import Decimal
 
+import anthropic
+import httpx
 import pytest
 from w_helpers import (
     AVION,
@@ -47,6 +50,36 @@ class FailingOnce(FakeClient):
             self.failed = True
             raise RuntimeError("upstream exploded: secret detail")
         return super()._stream(**kwargs)
+
+
+class FailingWith(FakeClient):
+    def __init__(self, exc, turns):
+        super().__init__(turns)
+        self.exc = exc
+
+    def _stream(self, **kwargs):
+        raise self.exc
+
+
+def test_failed_reply_logs_the_error_type_only(caplog):
+    c, _ = make_test_client(fake=FailingOnce([Turn([text("Back again.")])]), clock=Clock())
+    sid = start(c)
+    with caplog.at_level(logging.WARNING, logger="ccva.web"):
+        send(c, sid, "my salary is 123456")
+    assert "reply failed: RuntimeError" in caplog.text
+    assert "secret detail" not in caplog.text and "123456" not in caplog.text
+
+
+def test_api_status_error_logs_its_status_not_its_body(caplog):
+    request = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
+    response = httpx.Response(529, request=request, text="overloaded: body text")
+    exc = anthropic.APIStatusError("overloaded: body text", response=response, body=None)
+    c, _ = make_test_client(fake=FailingWith(exc, []), clock=Clock())
+    sid = start(c)
+    with caplog.at_level(logging.WARNING, logger="ccva.web"):
+        send(c, sid, "hi")
+    assert "reply failed: APIStatusError status=529" in caplog.text
+    assert "body text" not in caplog.text
 
 
 def test_api_failure_gives_error_event_and_chat_continues():

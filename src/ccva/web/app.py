@@ -15,6 +15,7 @@ from datetime import date
 from pathlib import Path
 from typing import Annotated, Any
 
+from anthropic import APIError
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
@@ -36,6 +37,7 @@ from ccva.web.store import (
     cost_usd,
     log_end,
 )
+from ccva.web.visitor import visitor_key
 
 log = logging.getLogger("ccva.web")
 
@@ -183,7 +185,12 @@ def create_app(
             return _error(503, "no_key")
         if app.state.spend.over(today):
             return _error(429, "limit")
-        visitor = request.client.host if request.client else "unknown"
+        visitor = visitor_key(
+            request.client.host if request.client else None,
+            # every header line, in order: a forged line of the visitor's comes first
+            ",".join(request.headers.getlist("x-forwarded-for")),
+            settings.trusted_proxy_hops,
+        )
         with start_lock:
             if not app.state.visitors.has_room(today, visitor):
                 return _error(429, "visitor", n=settings.conversations_per_visitor)
@@ -254,7 +261,12 @@ def create_app(
                     put(("text", reply))
                 put(("done", None))
             except Exception as exc:
-                log.warning("reply failed: %s: %s", type(exc).__name__, exc)
+                # The type only: an error's message can carry an API response body or the
+                # visitor's own text, and logs must hold neither.
+                status = getattr(exc, "status_code", None) if isinstance(exc, APIError) else None
+                log.warning(
+                    "reply failed: %s%s", type(exc).__name__, f" status={status}" if status else ""
+                )
                 put(("error", None))
             finally:
                 used = {k: session.tokens[k] - before.get(k, 0) for k in session.tokens}
