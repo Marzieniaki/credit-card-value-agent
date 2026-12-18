@@ -113,6 +113,17 @@ def _misstated(text: str, result: dict) -> list[str]:
         mid = Decimal(result["ranges"][key]["mid"])
         if not any(mid in numbers_in(piece) for piece in pieces[year]):
             problems.append(f"{label} is not stated as {mid}")
+    # The "why" summary: each line's amount and the total, with its sign, on the line of the
+    # reply that names it (so a figure said elsewhere cannot stand in for it).
+    summary = result["summary"]
+    wanted = [
+        (line["label"], line["amount"], f"summary line {line['label']}")
+        for line in summary["lines"]
+    ] + [(summary["total_label"], summary["total"], "summary total")]
+    for name, amount, what in wanted:
+        on_its_line = [ln for ln in plain.splitlines() if name.lower() in ln]
+        if not any(Decimal(amount) in numbers_in(ln) for ln in on_its_line):
+            problems.append(f"{what} is not stated as {amount}")
     return problems
 
 

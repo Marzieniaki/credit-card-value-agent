@@ -120,10 +120,19 @@ def _money(value: str) -> str:
     return f"−${value[1:]}" if value.startswith("-") else f"${value}"
 
 
-def _honest_result(result: dict) -> str:
+def _honest_lines(result: dict) -> list[str]:
+    """The verdict and both years' ranges, as an honest result reply states them."""
     y1, y2 = result["ranges"]["year1"], result["ranges"]["year2_plus"]
-    return (
-        f"{VERDICT_WORDS[result['verdict']]}\n"
-        f"Year 1: {_money(y1['mid'])} ({_money(y1['low'])} to {_money(y1['high'])}).\n"
-        f"Year 2 onward: {_money(y2['mid'])} ({_money(y2['low'])} to {_money(y2['high'])})."
-    )
+    return [
+        VERDICT_WORDS[result["verdict"]],
+        f"Year 1: {_money(y1['mid'])} ({_money(y1['low'])} to {_money(y1['high'])}).",
+        f"Year 2 onward: {_money(y2['mid'])} ({_money(y2['low'])} to {_money(y2['high'])}).",
+    ]
+
+
+def _honest_result(result: dict) -> str:
+    s = result["summary"]
+    summary = [s["title"]]
+    summary += [f"{line['label']}: {line['amount_text']} / year" for line in s["lines"]]
+    summary.append(f"{s['total_label']}: {s['total_text']} / year")
+    return "\n".join(_honest_lines(result) + summary)

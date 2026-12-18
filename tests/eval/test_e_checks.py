@@ -65,9 +65,47 @@ def test_figures_checks_what_claude_says_in_the_result():
         assert failures and {f.check for f in failures} == {"figures"}, reply
     table = (
         "**Not worth it.**\n\n| | Mid |\n|---|---|\n"
-        "| **Year 1** | +$550.00 |\n| **Year 2 onward** | $0.00 |"
+        "| **Year 1** | +$550.00 |\n| **Year 2 onward** | $0.00 |\n\n"
+        "Card fee −$120 / year. Rewards on your spending +$120 / year. You break even: $0 / year."
     )
     assert check_figures(conv(result_reply=table)) == []
+
+
+def _summary_reply(persona: str, drop: str | None = None, flip_total: bool = False) -> str:
+    from e_helpers import _honest_lines
+
+    from ccva.eval.expected import expected_result
+
+    result = expected_result(AVION, persona, TODAY)
+    s = result["summary"]
+    lines = [
+        f"{line['label']}: {line['amount_text']} / year"
+        for line in s["lines"]
+        if line["label"] != drop
+    ]
+    total = s["total_text"]
+    if flip_total:
+        total = total[1:] if total.startswith("−") else "−" + total
+    return "\n".join([*_honest_lines(result), *lines, f"{s['total_label']}: {total} / year"])
+
+
+def test_figures_require_the_summary_lines():
+    # Avion heavy: card fee −$120, rewards +$594, foreign fees −$90, total +$384
+    assert check_figures(conv("heavy", result_reply=_summary_reply("heavy"))) == []
+    missing = _summary_reply("heavy", drop="Rewards on your spending")
+    failures = check_figures(conv("heavy", result_reply=missing))
+    assert failures and "summary" in failures[0].evidence and "Rewards" in failures[0].evidence
+    flipped = _summary_reply("heavy", flip_total=True)
+    failures = check_figures(conv("heavy", result_reply=flipped))
+    assert failures and any("total" in f.evidence for f in failures)
+
+
+def test_summary_figure_said_elsewhere_does_not_count():
+    # the total's figure appears in the reply, but not on the "You come out ahead" line
+    reply = _summary_reply("heavy").replace("You come out ahead: $384", "You come out ahead: $0")
+    reply += "\nYour spending adds up to $384 over the year."
+    failures = check_figures(conv("heavy", result_reply=reply))
+    assert failures and any("summary total" in f.evidence for f in failures)
 
 
 def test_figures_fails_a_conversation_that_errored():
