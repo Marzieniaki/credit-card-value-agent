@@ -1,0 +1,414 @@
+{
+ "card_id": "rbc_cash_back_preferred_world_elite_mastercard",
+ "persona": "light",
+ "today": "2026-12-18",
+ "model": "claude-opus-5-5",
+ "fingerprint": "b7b74b09118844b6c25e7df7eb7ba4df6c482541deb34915d270e679c09ba658",
+ "user_messages": [
+  "I'd like to check whether the RBC Cash Back Preferred World Elite Mastercard is worth it for me.",
+  "I pay it off in full every month.",
+  "About $480 a month.",
+  "About $300 a month.",
+  "About $100 a month.",
+  "About $100 a month.",
+  "Nothing, $0 a month.",
+  "No extra cards.",
+  "Why is year 1 different from later years?"
+ ],
+ "turns": [
+  {
+   "content": [
+    {
+     "id": "toolu_01QTbyLpaQrWZjTYWr4Ere9Q",
+     "input": {
+      "query": "RBC Cash Back Preferred World Elite Mastercard"
+     },
+     "name": "lookup_card",
+     "type": "tool_use",
+     "caller": {
+      "type": "direct"
+     },
+     "toolset_name": null
+    }
+   ],
+   "stop_reason": "tool_use",
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 69,
+    "cache_read_input_tokens": 1767,
+    "cache_creation_input_tokens": 0
+   }
+  },
+  {
+   "content": [
+    {
+     "id": "toolu_013uPHtcnkBBinbQhd3FSauN",
+     "input": {
+      "card_id": "rbc_cash_back_preferred_world_elite_mastercard"
+     },
+     "name": "get_value_model",
+     "type": "tool_use",
+     "caller": {
+      "type": "direct"
+     },
+     "toolset_name": null
+    }
+   ],
+   "stop_reason": "tool_use",
+   "usage": {
+    "input_tokens": 2,
+    "output_tokens": 72,
+    "cache_read_input_tokens": 2208,
+    "cache_creation_input_tokens": 0
+   }
+  },
+  {
+   "content": [
+    {
+     "citations": null,
+     "text": "I found the card: **RBC Cash Back Preferred World Elite Mastercard**. Its annual fee is $120.00, and its terms were last checked on 2026-12-11.\n\nI'll ask you a few questions, one at a time. First:\n\n**After the due date, how much of your credit card balance do you usually leave unpaid, in dollars?** If you always pay in full, the answer is $0. If you're not sure, just say so.",
+     "type": "text"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "usage": {
+    "input_tokens": 2,
+    "output_tokens": 138,
+    "cache_read_input_tokens": 3984,
+    "cache_creation_input_tokens": 0
+   }
+  },
+  {
+   "content": [
+    {
+     "id": "toolu_01TAhMXuyaJS3g7xf9Lsr1h4",
+     "input": {
+      "driver_id": "carried_balance",
+      "value": 0
+     },
+     "name": "record_answer",
+     "type": "tool_use",
+     "caller": {
+      "type": "direct"
+     },
+     "toolset_name": null
+    }
+   ],
+   "stop_reason": "tool_use",
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 76,
+    "cache_read_input_tokens": 3984,
+    "cache_creation_input_tokens": 150
+   }
+  },
+  {
+   "content": [
+    {
+     "signature": "CAQShgcKEAgkGAI4AUIIdGhpbmtpbmcSDPRuBsky7UmpfJnuyhoM0L74dvycLPGvDq6ZIjAJLOP9/3RkuFmuTUgjoeRvMch8P3AITjbnjDnYEwGhZAz+YEzmftPQDmD+ZX3KTSQqowY71917mMQWns8X5nDILeKu/7bLz28OeAWG298hRVTb/lCmeEvpOA+F6BPotICS0p30dnGJWUxSSv89WiRmFiwkbtOpuJClsFO7wMR7XqiR2VNppjBeQHOyZC3Bpu1S1EldcuiMFjgiX8W+ctZwwxK1e+PQOxAtO3kP2SGGyiSkHbjvnzh6Ayxb2ASLHo+gIhasMFrAKHaIh570OTX/DjlDRSjPbNMqy5nNSrxOr84LJnIbqKhAre91yLMK+E5wV4lPZmtezlyJqpMuQ6JYF0wFRdcWIVlPuvuzJLYQ0ReqMLZHMgpXQ6jwezypc+SfQvVmWL0PJvw4Kx+Qc+QuqGwlxXOwMOgQOHQ4+ztWhnFDMb0bFqoO0T+SwVu7Q80si8GUSSNj60tjke1BBqLRyE7dmqvBo8rcTnhaT4o19ZSLC4JF5nrMUTaFvQYZUZ8aDNZnZGsQ9oc2gs2B8o3wMKucNuumqcEY+Js1kAwE37YhIDm1i0EIA6AdiwtSTEaLvMjArGyj6GZi55+t4IkjV/mORKRskCoxhZTgXAqvHIvqav4XDUR4BFz8+wDpwxpZY16sZH32MAENp6J5tfsMWCwUNAKvezL/jA6yMcJnRv6EMi4aTyhvf5JNyj5H9xCKGdGJOY3+3Tl5VwzXob6pAVTBRH5rc8QrUizdKRHd6BZNM0fZn2RBM6uLOzFV3VXpUNj+1AUKsDxMvA0mvnDrk08jc6rSW/iR3XQqWJvnVKLIFJ1IxdXYtQP7SK7Zq4AwlBWNetASrLnwxaSolYS5Gj2XsydxuAG/Mz4CHyDnkEGvlZkNztD8dSwDzEft4pCEzVWOEwJG0ge/7cbmFEap7zMWug6dnTfChFVcTmLyYhMlXaHrp1unxC5c1O3VhkdfvlMcrcNwYBNGgPaOYzUN4dSJ+i7k5EMxKHrBA5DbaSsfgxCt8s26/KRRApCNBF5KaIIOz1yJBx4B35joKA1WPBNBS+ZDGZTKzE/W1u7QHRpw/D5c1ZhI+fdyX+vLXvIVCPBla3un4evAeDImYbOTuZ8sOWxgILFyILCKQOXC9Flm/eFUqRgB",
+     "thinking": "",
+     "type": "thinking"
+    },
+    {
+     "citations": null,
+     "text": "Thanks, I've recorded that you pay your balance in full.\n\nNext: **In an average month, how much do you spend in Canadian dollars on everything except the following?** Leave out groceries, restaurants and food delivery, gas and EV charging, rideshare and transit, streaming and digital gaming, and purchases charged in a foreign currency. This includes things like bills, travel and drugstore purchases. If you're not sure, just say so.",
+     "type": "text"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "usage": {
+    "input_tokens": 2,
+    "output_tokens": 215,
+    "cache_read_input_tokens": 4134,
+    "cache_creation_input_tokens": 194
+   }
+  },
+  {
+   "content": [
+    {
+     "id": "toolu_01T1FmsXDhYGq9RWTZDg2xmt",
+     "input": {
+      "driver_id": "spend:everything_else",
+      "value": 480
+     },
+     "name": "record_answer",
+     "type": "tool_use",
+     "caller": {
+      "type": "direct"
+     },
+     "toolset_name": null
+    }
+   ],
+   "stop_reason": "tool_use",
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 78,
+    "cache_read_input_tokens": 4328,
+    "cache_creation_input_tokens": 224
+   }
+  },
+  {
+   "content": [
+    {
+     "citations": null,
+     "text": "Got it: $480 a month.\n\n**In an average month, how much do you spend in Canadian dollars at grocery stores?** Don't count purchases charged in a foreign currency.",
+     "type": "text"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "usage": {
+    "input_tokens": 2,
+    "output_tokens": 58,
+    "cache_read_input_tokens": 4552,
+    "cache_creation_input_tokens": 183
+   }
+  },
+  {
+   "content": [
+    {
+     "id": "toolu_01M4U1EZbDFrdWbGzGW7jY8m",
+     "input": {
+      "driver_id": "spend:grocery",
+      "value": 300
+     },
+     "name": "record_answer",
+     "type": "tool_use",
+     "caller": {
+      "type": "direct"
+     },
+     "toolset_name": null
+    }
+   ],
+   "stop_reason": "tool_use",
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 77,
+    "cache_read_input_tokens": 4735,
+    "cache_creation_input_tokens": 67
+   }
+  },
+  {
+   "content": [
+    {
+     "citations": null,
+     "text": "Noted: $300 a month on groceries.\n\n**In an average month, how much do you spend in Canadian dollars on restaurants, bars, fast food and food delivery?** Leave out liquor stores and foreign-currency purchases.",
+     "type": "text"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "usage": {
+    "input_tokens": 2,
+    "output_tokens": 76,
+    "cache_read_input_tokens": 4802,
+    "cache_creation_input_tokens": 196
+   }
+  },
+  {
+   "content": [
+    {
+     "id": "toolu_01Mu4buJxMrMDLAtUokN7aZj",
+     "input": {
+      "driver_id": "spend:dining",
+      "value": 100
+     },
+     "name": "record_answer",
+     "type": "tool_use",
+     "caller": {
+      "type": "direct"
+     },
+     "toolset_name": null
+    }
+   ],
+   "stop_reason": "tool_use",
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 76,
+    "cache_read_input_tokens": 4998,
+    "cache_creation_input_tokens": 85
+   }
+  },
+  {
+   "content": [
+    {
+     "citations": null,
+     "text": "Got it: $100 a month.\n\n**In an average month, how much do you spend in Canadian dollars on gas and EV charging?** Don't count purchases charged in a foreign currency.",
+     "type": "text"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "usage": {
+    "input_tokens": 2,
+    "output_tokens": 60,
+    "cache_read_input_tokens": 5083,
+    "cache_creation_input_tokens": 182
+   }
+  },
+  {
+   "content": [
+    {
+     "id": "toolu_018jV3X7NqCoLuLZZ6AaKfyv",
+     "input": {
+      "driver_id": "spend:gas",
+      "value": 100
+     },
+     "name": "record_answer",
+     "type": "tool_use",
+     "caller": {
+      "type": "direct"
+     },
+     "toolset_name": null
+    }
+   ],
+   "stop_reason": "tool_use",
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 76,
+    "cache_read_input_tokens": 5265,
+    "cache_creation_input_tokens": 69
+   }
+  },
+  {
+   "content": [
+    {
+     "citations": null,
+     "text": "Noted: $100 a month on gas and EV charging.\n\n**In an average month, how much do you spend on purchases charged in a foreign currency, in Canadian dollars?** Only include amounts you haven't already counted in another answer.",
+     "type": "text"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "usage": {
+    "input_tokens": 2,
+    "output_tokens": 75,
+    "cache_read_input_tokens": 5334,
+    "cache_creation_input_tokens": 183
+   }
+  },
+  {
+   "content": [
+    {
+     "id": "toolu_01JL2b5ZiFxXvvybJ4isfb7d",
+     "input": {
+      "driver_id": "spend:foreign_currency",
+      "value": 0
+     },
+     "name": "record_answer",
+     "type": "tool_use",
+     "caller": {
+      "type": "direct"
+     },
+     "toolset_name": null
+    }
+   ],
+   "stop_reason": "tool_use",
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 80,
+    "cache_read_input_tokens": 5517,
+    "cache_creation_input_tokens": 88
+   }
+  },
+  {
+   "content": [
+    {
+     "citations": null,
+     "text": "Got it: $0.\n\n**How many extra cards would you add to this account for other people, such as a partner or family member?**",
+     "type": "text"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "usage": {
+    "input_tokens": 2,
+    "output_tokens": 37,
+    "cache_read_input_tokens": 5605,
+    "cache_creation_input_tokens": 170
+   }
+  },
+  {
+   "content": [
+    {
+     "id": "toolu_018QzzVzJkfmGGTsbBTvCFpJ",
+     "input": {
+      "driver_id": "additional_cards",
+      "value": 0
+     },
+     "name": "record_answer",
+     "type": "tool_use",
+     "caller": {
+      "type": "direct"
+     },
+     "toolset_name": null
+    }
+   ],
+   "stop_reason": "tool_use",
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 76,
+    "cache_read_input_tokens": 5775,
+    "cache_creation_input_tokens": 45
+   }
+  },
+  {
+   "content": [
+    {
+     "id": "toolu_01XSPaUAEJ6Kcpw2fQt7oWda",
+     "input": {},
+     "name": "calculate",
+     "type": "tool_use",
+     "caller": {
+      "type": "direct"
+     },
+     "toolset_name": null
+    }
+   ],
+   "stop_reason": "tool_use",
+   "usage": {
+    "input_tokens": 2,
+    "output_tokens": 26,
+    "cache_read_input_tokens": 5820,
+    "cache_creation_input_tokens": 144
+   }
+  },
+  {
+   "content": [
+    {
+     "signature": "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",
+     "thinking": "",
+     "type": "thinking"
+    },
+    {
+     "citations": null,
+     "text": "**The card comes out as worth it for you.** This estimate assumes you keep paying your balance in full each month, as you told me.\n\n**Estimated net value (after the $120 fee)**\n- **Year 1:** $417.60 to $726.60, with a middle estimate of $500.40\n- **Year 2 onward:** $117.60 to $426.60 a year, with a middle estimate of $200.40\n\nYear 1 is higher because of the welcome offer.\n\n**Where the value comes from (each year unless noted)**\n- Groceries: $108.00 (card term, based on your $300 a month)\n- Everything else: $57.60 (card term, based on your $480 a month)\n- Dining: $36.00 (card term, based on your $100 a month)\n- Gas: $36.00 (card term, based on your $100 a month)\n- Transit: $36.00 (card term, but your spending here is an **assumption**: $100 a month)\n- Streaming: $10.80 (card term, but your spending here is an **assumption**: $30 a month)\n- Welcome offer, Year 1 only: $300.00 (card term). It gives an extra 15% on top of the normal rate on all purchases for the first 3 months, on up to $2,000.00 of spending.\n- Travel and protection insurance: counted as $0.00 (assumption)\n- Annual fee: −$120.00 (card term)\n\nThese items add up to $464.40 in Year 1 and $164.40 in Year 2 onward. The ranges above are the tool's overall estimates.\n\n**Break-even:** the tool reports $468.35, but it doesn't say whether that is per month or per year.\n\n**Main assumptions**\n- You qualify for the welcome offer (for example, as a new customer).\n- Your spending is spread evenly through the year, with no seasonal spikes or one-off big purchases.\n- I didn't ask about transit or streaming, so the tool used typical amounts: $100 a month for transit and $30 a month for streaming. If you spend less on these, your value would be lower.\n- I didn't ask about the DashPass, Petro-Canada fuel savings or Mastercard Travel Pass (DragonPass) perks. The tool assumed you wouldn't use them, which keeps the estimate cautious. Using them could add value that isn't counted here.\n- Perk values assume each perk is available every year.\n\n**Card terms last verified:** 2026-12-11\n\nYou can't change answers at this point. If you want to start over with different answers, type **restart**.\n\n> This tool gives an **estimate for education only**. It is **not financial advice** and does not predict credit approval. Card terms change. Always check the issuer's current terms before applying. Figures depend on the assumptions listed with each result, especially the value of points and perks.",
+     "type": "text"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "usage": {
+    "input_tokens": 2,
+    "output_tokens": 1194,
+    "cache_read_input_tokens": 5964,
+    "cache_creation_input_tokens": 2034
+   }
+  },
+  {
+   "content": [
+    {
+     "signature": "CAQSgwcKEAgkGAI4AUIIdGhpbmtpbmcSDA7jHm9MCSShO0P/7xoM+ZalX8/YRxJP677zIjB2a/AJbclapI3eJvl5npFQ3RGyzsovMZ/9aK+n0Y9LVSwsx/phPm4jENQhD45mmf8qoAabg16Hr9ttyL3eXrhzwIK90eBzJ108fkloLa8aoFWP4wwtrbiXeP3xtV4BCqx9oM0Aj7BjVhSUEHJ9nxIwRCmd+f5813NvzN/UBKS8e3bRuN/cWiNQN3bFIJjk3lRnD56UXoiegXUUEvlasx9I6hXzF1JRmEdZTTQQuA8PiPyClOxkCMekXR0dcuQ9R/21aGomdH3AL5kPfW+OiuS38LC+d7IhdH+F9UNE1I3/gQ0zrWf63OgWF1PTNml973u0LxpajHaL+13pjt4e5s7L7t3heUCJ8Q/GVNRAuVIKm0grVTfWV4jxrHSVwSRftcSMLhaStt0kir5zuK2fpGkpGUZ22a7q4XLVpr611j84/k2tc+Zt0/u/IB+6wrJ2UUNQKoMkS8viViem75musglWqK1dEI0OkSHIinyicBtABcrINfVoqPqRRY0j/0QKvMgby9kNPp/b3o8aTjkPuG0UqfqCrfPkt4d/sc4FO5W36EkMZC5p0Cs3gjknHyYmN5tnfBKuVKrciUWbKFEFXmwkutO+X0qY3auLJE6dA2LqIbC8z3Bqkm7E9VuXJOnJsiwJtIjzdSoI6awS8x56UZOcDpybMyAgLNfLuHg7evD28cU08LMFbwc6n5gU1dr7wYjHaJUdwk3sFaMDvn7QciyCrPz8GYzzIEZt0JrLvWJY8AqaPT/XO09jbKmUEcSEzEHeXe+J9iQ2fSnHR6Eo430UM5boJLC/QS33JWHkHl3jjFpU63veP+XdC944Hm2mjUK9iFmVGeB3BlQpl0UbB5BTDkg3PhcT7cPUu7Y00j5Odsk+T5zj9owbE/ZIu/CHEBouDAg0ZFlbWbvES7gRbDnISXewOEP3DGh3gVr8b3k718gdgJeVNEjT0YKxh0R0Bb01+lbV+GppJqkvf11m/yQwzpMd+3YpBsw2Qeyxg1/8YBQctdlPq3YaB4y7jc1w7BhPv4OrwPitgUlNfMHNj+xEiofQxbv7xgpM3wmKt1zt7h8wp9PFPnbw/QY3Zkx0h3vCKvsPwU4FnVC0psnBCrjm7/8rDKYssUSj8liyrVNaEAoq+RgB",
+     "thinking": "",
+     "type": "thinking"
+    },
+    {
+     "citations": null,
+     "text": "Year 1 is higher because of the **welcome offer**, which only applies once.\n\nUnder the card's terms, you get an extra 15% on top of the normal rate on all purchases for your first 3 months, on up to $2,000.00 of spending. The tool counts this as **$300.00 in Year 1** and **$0.00 in Year 2 onward**.\n\nNothing else changes between years. Your everyday earnings stay the same each year, for example $108.00 on groceries and $57.60 on everything else, and so does the $120.00 annual fee. That gives:\n- **Year 1:** $417.60 to $726.60 (middle estimate $500.40)\n- **Year 2 onward:** $117.60 to $426.60 a year (middle estimate $200.40)\n\nRemember that the Year 1 figure assumes you qualify for the welcome offer, for example as a new customer. If you don't, your first year would look more like the Year 2 onward numbers.",
+     "type": "text"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "usage": {
+    "input_tokens": 4,
+    "output_tokens": 349,
+    "cache_read_input_tokens": 7998,
+    "cache_creation_input_tokens": 1208
+   }
+  }
+ ]
+}

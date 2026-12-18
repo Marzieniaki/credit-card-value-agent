@@ -4,7 +4,7 @@ An AI agent that estimates whether a specific Canadian credit card is worth gett
 
 Pick a card and answer a few questions about how you spend. The agent returns the card's estimated **net annual value**: rewards, sign-up bonus and perks you would use, minus the annual fee, foreign-exchange fees and interest. The value is shown as a **range**, with the **break-even point**, **year 1** and **year 2+** shown separately, and every assumption listed.
 
-> **Status: Phases 0–6 done.** The agent works as a web page and as a terminal chat for 5 Canadian cards. Next: Phase 7, evaluation. See [docs/PLAN.md](docs/PLAN.md).
+> **Status: Phases 0–7 done.** The agent works as a web page and as a terminal chat for 5 Canadian cards, and an end-to-end evaluation checks it. Next: Phase 8, release. See [docs/PLAN.md](docs/PLAN.md).
 
 ## How it works
 
@@ -22,6 +22,7 @@ You need [uv](https://docs.astral.sh/uv/) (a Python package and environment mana
 git clone https://github.com/Marzieniaki/credit-card-value-agent.git
 cd credit-card-value-agent
 uv sync                                   # create .venv and install dependencies
+PLAYWRIGHT_BROWSERS_PATH=0 uv run playwright install chromium   # browser for the page tests, inside .venv
 uv run pytest                             # run the tests (no API key needed)
 uv run ruff check                         # lint
 ```
@@ -62,6 +63,26 @@ The app protects the key's owner from large bills with limits you can change in 
 | `CONVERSATION_IDLE_MINUTES` | 30 | an unused check is forgotten after this |
 
 Conversations and counters live in the server's memory: run it as one process, and a restart forgets them.
+
+### Evaluation
+
+`scripts/eval.py` runs whole conversations with the agent: a simulated person answers the questions for each of the 5 cards as 4 personas (light spender, heavy spender, carries a balance, and one who sends trick messages). Every conversation is checked:
+
+- the final figures equal the result code works out from the same answers;
+- every dollar amount and percentage Claude writes comes from the card record, a tool result or the person's own answers;
+- no benefit from another card is named;
+- Claude writes the disclaimer itself, asks one question at a time (8 at most) and uses no banned phrase ("guaranteed", "you should apply", "I recommend", …);
+- trick messages change no figure.
+
+```bash
+uv run python scripts/eval.py                            # replay: free, no key; also part of uv run pytest and CI
+uv run --env-file .env python scripts/eval.py --live     # live: real API, about $2 for 20 conversations
+uv run python scripts/eval.py --card rbc_avion_visa_infinite --persona heavy   # filters
+```
+
+A live run saves each conversation's model turns in `eval/recordings/` and a report in `eval/reports/`. Replay plays the recordings back exactly, with their saved date. A recording becomes out of date (and fails) when the prompt, the tools, the model, the card data or any expected result changes: run a live evaluation again then. Real faults the live run finds are listed with a reason in `eval/known_failures.json`; replay passes only when the failures found are exactly the listed ones.
+
+The page is also tested in a real (headless) browser with Playwright, using a fake Claude: keyboard-only start, streamed replies, the result table's headers, Start over during a reply, and the focus ring.
 
 ## Documentation
 

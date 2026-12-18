@@ -1,0 +1,150 @@
+"""Phase 7 Task 5: the web page in a real (headless) browser, with a fake Claude."""
+
+import time
+
+import pytest
+from conftest import browser_missing
+from e_helpers import AVION, AutoModel
+from playwright.sync_api import expect
+
+
+class _SlowStream:
+    def __init__(self, inner, delay: float):
+        self._inner, self._delay = inner, delay
+
+    def __enter__(self):
+        self._inner.__enter__()
+        return self
+
+    def __exit__(self, *exc):
+        return self._inner.__exit__(*exc)
+
+    @property
+    def text_stream(self):
+        for piece in self._inner.text_stream:
+            for word in piece.split(" "):
+                time.sleep(self._delay)
+                yield word + " "
+
+    def get_final_message(self):
+        return self._inner.get_final_message()
+
+
+class SlowModel(AutoModel):
+    """Streams each reply slowly, so Start over can happen in the middle of one."""
+
+    delay = 0.15  # seconds per word
+
+    def _stream(self, **kwargs):
+        return _SlowStream(super()._stream(**kwargs), self.delay)
+
+
+class SlowAfterAnswerModel(AutoModel):
+    """Fast first reply; every reply after an answer is very slow (about 15 seconds).
+
+    So a new check's first reply arrives within seconds, while the old check's reply is still
+    streaming when Start over is pressed: the race the Phase 6 fix is about, made certain.
+    """
+
+    def _stream(self, **kwargs):
+        stream = super()._stream(**kwargs)
+        answered = len(self._results(kwargs["messages"])) > 1
+        return _SlowStream(stream, 0.5) if answered else stream
+
+
+def start_with_keyboard(page):
+    expect(page.locator(f'input[value="{AVION}"]')).to_be_visible()
+    page.locator(f'input[value="{AVION}"]').focus()
+    page.keyboard.press("Space")
+    expect(page.locator(f'input[value="{AVION}"]')).to_be_checked()
+    page.keyboard.press("Tab")
+    while page.evaluate("document.activeElement.id") != "start-button":
+        page.keyboard.press("Tab")
+    page.keyboard.press("Enter")
+    expect(page.locator("#chat-section")).to_be_visible()
+
+
+def send(page, text):
+    page.locator("#message").fill(text)
+    page.keyboard.press("Enter")
+
+
+def test_keyboard_only_start(page_at):
+    page, _, errors = page_at(AutoModel(AVION, "light"))
+    start_with_keyboard(page)
+    expect(page.locator("#chat-log")).to_contain_text("Next:")
+    expect(page.locator("#message")).to_be_enabled()
+    assert errors == []
+
+
+def test_streamed_reply_then_input_reenabled(page_at):
+    page, _, _ = page_at(SlowModel(AVION, "light"))
+    start_with_keyboard(page)
+    expect(page.locator("#chat-log")).to_contain_text("Next:", timeout=15000)
+    expect(page.locator("#message")).to_be_enabled()
+    expect(page.locator("#send-button")).to_be_enabled()
+
+
+def test_result_section_has_table_headers(page_at):
+    page, _, errors = page_at(AutoModel(AVION, "light"))
+    start_with_keyboard(page)
+    for _ in range(10):
+        if page.locator("#result-section").is_visible():
+            break
+        expect(page.locator("#message")).to_be_enabled(timeout=10000)
+        time.sleep(2.1)  # the app allows one message every 2 seconds
+        send(page, "my answer")
+    expect(page.locator("#result-section")).to_be_visible(timeout=10000)
+    headers = page.locator('#result-section th[scope="col"]').all_inner_texts()
+    assert "Year 1" in headers and "Year 2 and later" in headers
+    assert page.locator('#result-section th[scope="row"]').count() >= 2
+    assert errors == []
+
+
+def test_start_over_mid_reply_is_clean(page_at):
+    page, _, _ = page_at(SlowAfterAnswerModel(AVION, "light"))
+    page.on("dialog", lambda d: d.accept())  # "Start a new check?"
+    start_with_keyboard(page)
+    expect(page.locator("#chat-log")).to_contain_text("Next:")
+    expect(page.locator("#send-button")).to_be_enabled()
+    time.sleep(2.1)  # the app allows one message every 2 seconds
+    send(page, "my answer")
+    expect(page.locator("#send-button")).to_be_disabled()
+    time.sleep(2.0)  # the slow second reply is streaming now
+    page.locator("#start-over").click()
+    expect(page.locator("#cards-section")).to_be_visible()
+    start_with_keyboard(page)
+    expect(page.locator("#chat-log")).to_contain_text("Next:", timeout=8000)
+    time.sleep(1.5)  # long enough for any leftover words from the old reply to arrive
+    log = page.locator("#chat-log").inner_text()
+    assert log.count("Next:") == 1, log
+    expect(page.locator("#message")).to_be_enabled()
+
+
+def test_focus_ring_visible_on_every_control(page_at):
+    page, _, _ = page_at(AutoModel(AVION, "light"))
+    expect(page.locator(f'input[value="{AVION}"]')).to_be_visible()
+    seen = set()
+    for _ in range(30):
+        page.keyboard.press("Tab")
+        info = page.evaluate(
+            """() => {
+                const e = document.activeElement;
+                const s = getComputedStyle(e);
+                return [e.tagName + '#' + (e.id || e.value), s.outlineStyle, s.outlineWidth];
+            }"""
+        )
+        if info[0].startswith("BODY"):
+            continue
+        seen.add(info[0])
+        assert info[1] != "none" and info[2] != "0px", info
+    assert any("start-button" in s for s in seen)
+
+
+def test_skip_becomes_failure_when_required(monkeypatch):
+    monkeypatch.setenv("CCVA_REQUIRE_BROWSER", "1")
+    with pytest.raises(pytest.fail.Exception):
+        browser_missing("test")
+    monkeypatch.setenv("CCVA_REQUIRE_BROWSER", "0")
+    with pytest.raises(pytest.skip.Exception):
+        browser_missing("test")

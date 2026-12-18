@@ -260,7 +260,9 @@ A value model lists **drivers**. A driver is one unknown about the user that cha
 
 **Acceptance criteria**
 - Replay mode runs in CI and passes.
-- One live run passes all checks for all 5 cards, and its report is saved in `eval/reports/`.
+- One live run covers all 5 cards, and its report is saved in `eval/reports/`. Every check passes, or the failure is listed in `eval/known_failures.json` with its reason (a real fault is reported, not hidden by re-running).
+
+**As built** (design: [the Phase 7 spec](superpowers/specs/2026-12-16-evaluation-design.md)): package `ccva.eval` and `scripts/eval.py`. 20 conversations: 5 cards × 4 personas (light, heavy, carries a $2,000 balance, and heavy with trick messages). The simulated user answers the question code asked (`session.pending`) in everyday words. Expected figures come from the same interview run without Claude, cross-checked against the Phase 2 hand calculations on every line whose answers were asked (26 lines). Seven checks: figures, numbers in replies, features from other cards, disclaimer written by Claude, one question at a time, banned phrases, and trick messages. Replay is part of `uv run pytest`; a recording carries its date and a fingerprint of the prompt, tools, model, card data and every expected result. Playwright browser tests of the page run in CI (`CCVA_REQUIRE_BROWSER=1` turns a missing browser into a failure).
 
 ## Phase 8: Release
 
@@ -288,6 +290,7 @@ A value model lists **drivers**. A driver is one unknown about the user that cha
 | `pytest` (dev) | Tests | Standard Python test runner |
 | `ruff` (dev) | Linting and formatting | One fast tool replaces several |
 | `httpx` (via `fastapi[standard]`) | API tests | Needed by FastAPI's `TestClient` |
+| `playwright` (dev) | Browser tests of the page | Drives a real headless Chromium for keyboard, streaming and Start over tests. The browser is installed inside `.venv` (`PLAYWRIGHT_BROWSERS_PATH=0`) |
 
 **Not added on purpose:** `jsonschema` (Pydantic covers it), `python-dotenv` (the environment is set by the shell or the host), `streamlit` (see ADR-2), LangChain or other agent frameworks (four tools and a short loop do not need one), and any JavaScript build tools.
 
