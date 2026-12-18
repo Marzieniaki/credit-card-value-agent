@@ -15,6 +15,7 @@ from datetime import date
 from pathlib import Path
 from typing import Annotated, Any
 
+from anthropic import APIError
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
@@ -259,7 +260,12 @@ def create_app(
                     put(("text", reply))
                 put(("done", None))
             except Exception as exc:
-                log.warning("reply failed: %s: %s", type(exc).__name__, exc)
+                # The type only: an error's message can carry an API response body or the
+                # visitor's own text, and logs must hold neither.
+                status = getattr(exc, "status_code", None) if isinstance(exc, APIError) else None
+                log.warning(
+                    "reply failed: %s%s", type(exc).__name__, f" status={status}" if status else ""
+                )
                 put(("error", None))
             finally:
                 used = {k: session.tokens[k] - before.get(k, 0) for k in session.tokens}
