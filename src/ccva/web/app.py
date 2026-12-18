@@ -22,7 +22,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.sse import EventSourceResponse, format_sse_event
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from ccva.agent import DISCLAIMER, AgentError, Session, run_turn
+from ccva.agent import DISCLAIMER, INTRO, AgentError, Session, run_turn
 from ccva.agent.result import build_result
 from ccva.agent.session import card_summary
 from ccva.cards import freshness, load_all_cards
@@ -207,6 +207,7 @@ def create_app(
             "session_id": sid,
             "card": card_summary(card, today),
             "opening": f"I'd like to check whether the {card.name} is worth it for me.",
+            "intro": INTRO,
         }
 
     @app.post("/api/sessions/{sid}/messages")

@@ -10,7 +10,7 @@ import os
 from datetime import date
 from pathlib import Path
 
-from ccva.agent import AgentError, Session, run_turn
+from ccva.agent import AGENT_NAME, INTRO, AgentError, Session, run_turn
 from ccva.cards import load_all_cards
 from ccva.value_model import load_all_value_models
 
@@ -59,6 +59,7 @@ def main(
             return 1
     client = client_factory()
     print_fn(NOTICE)
+    print_fn(f"\n{AGENT_NAME}: {INTRO}\n")
 
     totals = {
         "input_tokens": 0,
@@ -69,6 +70,7 @@ def main(
     session = None
 
     def say(user_text: str) -> None:
+        print_fn(f"{AGENT_NAME}: ", end="", flush=True)
         try:
             run_turn(session, user_text, client, on_text=lambda t: print_fn(t, end="", flush=True))
         except KeyboardInterrupt:  # Ctrl-C stops this reply, not the chat

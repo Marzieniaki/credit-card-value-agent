@@ -52,6 +52,9 @@ def test_start_returns_session_and_opening(client):
     assert body["opening"] == (
         "I'd like to check whether the RBC Avion Visa Infinite is worth it for me."
     )
+    from ccva.agent import INTRO
+
+    assert body["intro"] == INTRO
 
 
 def test_start_errors(client):
