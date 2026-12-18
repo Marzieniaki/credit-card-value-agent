@@ -4,7 +4,7 @@ An AI agent that estimates whether a specific Canadian credit card is worth gett
 
 Pick a card and answer a few questions about how you spend. The agent returns the card's estimated **net annual value**: rewards, sign-up bonus and perks you would use, minus the annual fee, foreign-exchange fees and interest. The value is shown as a **range**, with the **break-even point**, **year 1** and **year 2+** shown separately, and every assumption listed.
 
-> **Status: Phases 0–7 done.** The agent works as a web page and as a terminal chat for 5 Canadian cards, and an end-to-end evaluation checks it. Next: Phase 8, release. See [docs/PLAN.md](docs/PLAN.md).
+> **Status: Phases 0–7 done.** The agent works as a web page and as a terminal chat for 5 Canadian cards, and an end-to-end evaluation checks it. Phase 8 (release) is in progress: the app is ready to deploy on Render ([docs/DEPLOY.md](docs/DEPLOY.md)). See [docs/PLAN.md](docs/PLAN.md).
 
 ## How it works
 
