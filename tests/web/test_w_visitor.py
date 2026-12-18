@@ -52,3 +52,15 @@ def test_two_visitors_behind_the_proxy_have_separate_limits():
     client = _behind_proxy()
     assert _start(client, "203.0.113.7").status_code == 201
     assert _start(client, "198.51.100.4").status_code == 201
+
+
+def test_a_separate_forged_header_line_cannot_dodge_the_limit():
+    # Review finding: if the proxy adds its own header line instead of appending, the
+    # visitor's forged line comes first; all lines are read in order, so the last entry wins.
+    client = _behind_proxy()
+    first = [("X-Forwarded-For", "9.9.9.9"), ("X-Forwarded-For", "203.0.113.7")]
+    second = [("X-Forwarded-For", "8.8.8.8"), ("X-Forwarded-For", "203.0.113.7")]
+    ok = client.post("/api/sessions", json={"card_id": AVION}, headers=first)
+    assert ok.status_code == 201
+    refused = client.post("/api/sessions", json={"card_id": AVION}, headers=second)
+    assert refused.status_code == 429

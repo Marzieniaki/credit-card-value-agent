@@ -187,7 +187,8 @@ def create_app(
             return _error(429, "limit")
         visitor = visitor_key(
             request.client.host if request.client else None,
-            request.headers.get("x-forwarded-for"),
+            # every header line, in order: a forged line of the visitor's comes first
+            ",".join(request.headers.getlist("x-forwarded-for")),
             settings.trusted_proxy_hops,
         )
         with start_lock:

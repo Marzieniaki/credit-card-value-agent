@@ -18,4 +18,4 @@ services:
       - key: DAILY_SPEND_LIMIT_USD
         value: "3" # each wake-up resets the in-memory counter, so keep it low
       - key: TRUSTED_PROXY_HOPS
-        value: "1" # Render's proxy appends the visitor's address to X-Forwarded-For
+        value: "1" # Render's proxy appends the visitor's address; checked in DEPLOY.md step 3

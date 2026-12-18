@@ -29,16 +29,25 @@ Replace `URL` with your service's address.
 - [ ] **The page loads.** Open the URL. The first visit after the app has slept can take about a minute.
 - [ ] **The cards are current.** `curl -s URL/api/cards`: 5 cards, each with `"freshness":"current"`.
 - [ ] **A real conversation reaches a result.** Pick a card and answer the questions (about $0.10).
-- [ ] **The log holds no personal data.** In Render, open the service's **Logs**. You should see one line per finished conversation, like `conversation ended: card=… messages=… tokens in=…`. It should contain no message text and no IP address, and there should be no `GET /api/…` request lines.
-- [ ] **The visitor limit can't be dodged.** Starting a check makes no API call, so this costs $0. Run this 5 times:
+- [ ] **The log holds no personal data.** After the result appears, press **Start over** and confirm. The app writes its log line when a conversation ends this way (or after 30 idle minutes, which the free server usually sleeps through). In Render, open the service's **Logs**. You should see a line like `conversation ended: card=rbc_avion_visa_infinite messages=… result=True tokens in=…`. It should contain no message text and no IP address, and there should be no `GET /api/…` request lines.
+- [ ] **The visitor limit can't be dodged.** Starting a check makes no API call, so this costs $0. Each visitor gets 5 checks a day, and your test conversation used one. Run this until it's refused (at most 5 times):
 
   ```bash
   curl -s -X POST URL/api/sessions -H 'content-type: application/json' \
     -d '{"card_id":"rbc_avion_visa_infinite"}'
   ```
 
-  The 6th time should say you've reached the limit. Then run it once more with a fake address added, `-H 'X-Forwarded-For: 1.2.3.4'`. It should **still** say you've reached the limit. If it starts a new check instead, the app is trusting an address the visitor can fake: stop and look at `TRUSTED_PROXY_HOPS` before sharing the link.
-- [ ] **Different networks are separate visitors.** For example, a phone on mobile data can still start a check after the laptop has reached the limit.
+  It should end with `You've reached today's limit of 5 checks`. Then run it once more with a fake address added, `-H 'X-Forwarded-For: 1.2.3.4'`. It should **still** say you've reached the limit. If it starts a new check instead, the app is trusting an address the visitor can fake: don't share the link yet, and see "If the visitor checks fail" below.
+
+  This uses up your own checks for today. They come back tomorrow, or sooner if the app sleeps and wakes up.
+- [ ] **Different networks are separate visitors.** A phone on mobile data (Wi-Fi off) can still start a check after the laptop has reached the limit. If the phone is refused too, the app is reading Render's address instead of the visitor's, and every visitor would share one limit: see "If the visitor checks fail" below.
+
+### If the visitor checks fail
+
+The app finds the visitor's address in the `X-Forwarded-For` header, which lists the addresses a request passed through. It trusts only the last entry, because Render adds that one itself; anything earlier may be faked. This is how Render's proxy behaves today, but Render doesn't promise it in its docs, which is why these checks exist.
+
+- **A faked address started a new check:** set `TRUSTED_PROXY_HOPS` to `0` in Render's **Environment** (one shared limit for everyone, but it can't be dodged), and tell me what you saw.
+- **The phone was refused too:** try `TRUSTED_PROXY_HOPS` = `2`, save, and repeat both checks. Keep it only if both pass.
 
 ## 4. Release day
 
@@ -50,9 +59,9 @@ Replace `URL` with your service's address.
 - **A bad deploy:** in Render, open the service's **Events**, find the last good deploy and choose **Rollback**. Or revert the commit on `main` (`git revert <commit>` and push); Render deploys the revert once CI passes.
 - **Spending looks wrong, or the key may be exposed:** do **both** of these:
   1. In the Console, disable or delete the demo key.
-  2. In Render, open **Environment** and clear `ANTHROPIC_API_KEY`, then save (Render restarts the app).
+  2. In Render, open **Environment**, delete the `ANTHROPIC_API_KEY` variable (or empty its value), then save. Render restarts the app.
 
-  With the setting cleared, the page says the demo is not available. If you only delete the key, visitors see "Something went wrong on our side" instead. Then make a new key (step 1) when you're ready.
+  With no key set, the page says the demo is not available. If you only delete the key, visitors see "Something went wrong on our side" instead. Then make a new key (step 1) when you're ready.
 - **Take the demo offline:** in Render, **Suspend** the service. **Resume** brings it back.
 
 ## Ongoing
@@ -69,6 +78,6 @@ Replace `URL` with your service's address.
 | one worker | `--workers 1` | Conversations and limits live in the server's memory, so there must be one copy. |
 | access log | off | The server's per-request log includes the visitor's IP address. |
 | `DAILY_SPEND_LIMIT_USD` | `3` | Each wake-up resets this counter, so it is kept low. The Console limit is the real cap. |
-| `TRUSTED_PROXY_HOPS` | `1` | Render's proxy adds the visitor's address to the end of `X-Forwarded-For`. The app trusts only that last entry, because anything before it may be faked. |
+| `TRUSTED_PROXY_HOPS` | `1` | Render's proxy adds the visitor's address to the end of `X-Forwarded-For`, and the app trusts only that last entry, because anything before it may be faked. Render's docs don't describe this, so step 3 checks it. |
 | auto-deploy | `checksPass` | A push to `main` goes live only after CI passes. |
 | Python | `3.11` (`.python-version`) | The same version CI tests and the local `.venv` uses. |
