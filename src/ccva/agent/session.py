@@ -4,6 +4,7 @@ import math
 from datetime import date
 from decimal import Decimal
 
+from ccva.agent.brackets import CHOICES, Bracket, brackets
 from ccva.calculator.models import round_cents
 from ccva.cards import CardRecord, freshness
 from ccva.questions import AnswerError, Answers, Decision, check_answers, decide
@@ -12,6 +13,8 @@ from ccva.value_model import Driver, ValueModel
 UNKNOWN = "unknown"
 BALANCE = "carried_balance"
 LEVELS = {"low": "low", "mid": "typical", "high": "high"}
+DOLLAR_UNITS = ("dollars_per_month", "dollars")
+FOLLOW_UP_FORM = 'one of "under", "between", "over"; a number of dollars; or "unknown"'
 
 
 class AgentError(ValueError):
@@ -58,6 +61,9 @@ class Session:
         self.answers = Answers()
         self.asked = 0
         self.pending: str | None = None
+        self.follow_up: str | None = None  # driver id of an open "not sure" follow-up
+        self.rough: dict[str, Bracket] = {}  # the bracket each driver was answered with
+        self.follow_ups: list[str] = []  # every driver a follow-up was opened for, in order
         self.decision: Decision | None = None
         self.conditional = False
         self.finished = False
@@ -113,6 +119,19 @@ class Session:
     def question(self, driver_id: str) -> dict:
         d = self.driver(driver_id)
         return {"driver_id": d.id, "question": d.question, "answer_form": self.answer_form(d)}
+
+    def follow_up_payload(self, d: Driver) -> dict:
+        return {
+            "follow_up": {
+                "driver_id": d.id,
+                "question": d.question,
+                "brackets": [
+                    {"choice": b.choice, "label": b.label, "uses": str(b.uses)}
+                    for b in brackets(d.plausible_range)
+                ],
+                "answer_form": FOLLOW_UP_FORM,
+            }
+        }
 
     def to_answer(self, d: Driver, value) -> Decimal | None:
         """The answer in the driver's unit, or None for "unknown". Raises AgentError."""
@@ -190,6 +209,8 @@ class Session:
             step = self._advance()
         elif self.finished:
             step = self._stop()
+        elif self.follow_up:
+            step = self.follow_up_payload(self.driver(self.follow_up))
         else:
             step = {"next": self.question(self.pending)} if self.pending else self._advance()
         drivers = [
@@ -217,7 +238,23 @@ class Session:
                 f"That question was not asked. The current question is {self.pending}."
             )
         d = self.driver(driver_id)
-        answer = self.to_answer(d, value)
+        in_follow_up = self.follow_up == driver_id
+        bracket = None
+        if isinstance(value, str) and value in CHOICES:
+            if not in_follow_up:
+                raise AgentError(
+                    f"{value!r} is a bracket choice: brackets apply only after a follow-up. "
+                    f"{d.id} expects {self.answer_form(d)}."
+                )
+            bracket = next(b for b in brackets(d.plausible_range) if b.choice == value)
+            answer = bracket.uses
+        else:
+            answer = self.to_answer(d, value)
+        if answer is None and d.plausible_range.unit in DOLLAR_UNITS and not in_follow_up:
+            # The first "not sure" on a dollar question: one rough follow-up, nothing recorded.
+            self.follow_up = driver_id
+            self.follow_ups.append(driver_id)
+            return self.follow_up_payload(d)
         if answer is None:
             answers = Answers(
                 known=dict(self.answers.known), dont_know=self.answers.dont_know | {driver_id}
@@ -232,5 +269,8 @@ class Session:
         except AnswerError as exc:
             raise AgentError(f"{exc}. {d.id} expects {self.answer_form(d)}.") from exc
         self.answers = answers
+        self.follow_up = None
+        if bracket is not None:
+            self.rough[driver_id] = bracket
         self.asked += 1
         return self._advance()

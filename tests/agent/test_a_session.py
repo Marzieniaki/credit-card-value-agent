@@ -131,6 +131,7 @@ def test_redemption_question_explains_levels():
 
 def test_unknown_counts_as_asked():
     s = session_for(AVION)
+    s.record_answer("carried_balance", "unknown")
     out = s.record_answer("carried_balance", "unknown")
     assert s.asked == 1
     assert "carried_balance" in s.answers.dont_know
@@ -156,6 +157,7 @@ def test_record_after_finished():
 
 def test_balance_rule_fires():
     s = session_for(AVION)
+    s.record_answer("carried_balance", "unknown")
     out = s.record_answer("carried_balance", "unknown")
     while "next" in out:
         out = s.record_answer(s.pending, typical_answer(s, s.pending))
@@ -171,3 +173,112 @@ def test_stop_payload():
         out = s.record_answer(s.pending, typical_answer(s, s.pending))
     assert out["stop"]["verdict"] in ("worth_it", "not_worth_it", "depends")
     assert out["stop"]["questions_asked"] == s.asked
+
+
+# --- "not sure": one bracket follow-up on dollar questions --------------------------------
+
+TRAVEL = "spend:travel"
+
+
+def at(card_id, driver_id):
+    """A session answered with typical values until `driver_id` is the current question."""
+    s = session_for(card_id)
+    while s.pending != driver_id:
+        s.record_answer(s.pending, typical_answer(s, s.pending))
+    return s
+
+
+def finish(s):
+    while not s.finished:
+        s.record_answer(s.pending, typical_answer(s, s.pending))
+    return s
+
+
+def test_unknown_on_dollar_question_opens_follow_up():
+    s = at(AVION, TRAVEL)
+    asked = s.asked
+    out = s.record_answer(TRAVEL, "unknown")
+    follow = out["follow_up"]
+    assert follow["driver_id"] == TRAVEL
+    assert [b["label"] for b in follow["brackets"]] == [
+        "under $150",
+        "$150 to $1,000",
+        "over $1,000",
+    ]
+    assert [b["uses"] for b in follow["brackets"]] == ["75", "575", "1000"]
+    assert '"under", "between", "over"' in follow["answer_form"]
+    assert (s.asked, s.pending, s.follow_up, s.follow_ups) == (asked, TRAVEL, TRAVEL, [TRAVEL])
+    assert TRAVEL not in s.answers.known and TRAVEL not in s.answers.dont_know
+
+
+def test_bracket_answer_records_its_value():
+    s = at(AVION, TRAVEL)
+    asked = s.asked
+    s.record_answer(TRAVEL, "unknown")
+    out = s.record_answer(TRAVEL, "between")
+    assert s.answers.known[TRAVEL] == Decimal(575)
+    assert s.rough[TRAVEL].label == "$150 to $1,000"
+    assert s.follow_up is None and s.asked == asked + 1
+    assert "next" in out and s.pending != TRAVEL
+
+
+def test_unknown_twice_records_dont_know():
+    s = at(AVION, TRAVEL)
+    s.record_answer(TRAVEL, "unknown")
+    s.record_answer(TRAVEL, "unknown")
+    assert TRAVEL in s.answers.dont_know and TRAVEL not in s.rough
+    assert s.follow_up is None and s.follow_ups == [TRAVEL]
+
+
+def test_number_during_follow_up_is_exact():
+    s = at(AVION, TRAVEL)
+    s.record_answer(TRAVEL, "unknown")
+    s.record_answer(TRAVEL, 300)
+    assert s.answers.known[TRAVEL] == Decimal(300)
+    assert TRAVEL not in s.rough and s.follow_up is None
+
+
+def test_follow_up_keeps_the_same_driver():
+    s = at(AVION, TRAVEL)
+    s.record_answer(TRAVEL, "unknown")
+    with pytest.raises(AgentError, match=TRAVEL):
+        s.record_answer("perk:dashpass", True)
+    assert s.follow_up == TRAVEL and s.pending == TRAVEL
+
+
+def test_unknown_on_yes_no_is_final():
+    s = at(AVION, "perk:dashpass")
+    out = s.record_answer("perk:dashpass", "unknown")
+    assert "follow_up" not in out and s.follow_up is None
+    assert "perk:dashpass" in s.answers.dont_know
+
+
+def test_bracket_outside_follow_up_is_refused():
+    s = at(AVION, TRAVEL)
+    with pytest.raises(AgentError, match="follow-up"):
+        s.record_answer(TRAVEL, "between")
+    assert TRAVEL not in s.answers.known
+
+
+def test_balance_unsure_twice_keeps_conditional():
+    s = session_for(AVION)
+    s.record_answer("carried_balance", "unknown")
+    s.record_answer("carried_balance", "unknown")
+    assert finish(s).conditional
+
+    s = session_for(AVION)
+    s.record_answer("carried_balance", "unknown")
+    s.record_answer("carried_balance", "between")
+    assert s.answers.known["carried_balance"] == Decimal(1250)
+    assert not finish(s).conditional
+
+
+def test_twelve_plus_drivers_finish():
+    s = finish(session_for(PREFERRED))
+    assert s.asked == len(s.model.drivers) == 13
+
+
+def test_open_card_during_follow_up_repeats_it():
+    s = at(AVION, TRAVEL)
+    s.record_answer(TRAVEL, "unknown")
+    assert s.open_card(AVION)["follow_up"]["driver_id"] == TRAVEL

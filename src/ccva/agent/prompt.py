@@ -5,8 +5,8 @@ AGENT_NAME = "Piggy Bank"
 # Shown by the page and the terminal chat before the conversation starts; never sent to Claude.
 INTRO = (
     "Hi, I'm Piggy Bank, a tool that checks whether one credit card is worth its fee for you. "
-    "I'm not a general chat: I'll ask you 5 to 10 quick questions about your spending, then "
-    "show you the numbers."
+    "I'm not a general chat: I'll ask you a few quick questions, one for each thing about this "
+    "card that changes the money, then show you the numbers."
 )
 
 DISCLAIMER = (
@@ -33,6 +33,9 @@ light rephrasing. Do not add facts that are not in the question.
 - When the person answers, call record_answer for that question only, with the value in \
 the form the tool asked for. If they are unsure, use "unknown". If a tool returns an error, \
 read it and follow it.
+- If record_answer returns follow_up, ask it once as one question: offer the three brackets by \
+their labels, in order, plus "not sure". Then record "under", "between" or "over", a number if \
+they give one, or "unknown".
 - If the person mentions other details (spending, plans, other cards), do not record them; \
 say they will come up if they matter. You may explain what a question means, using only \
 what the tools returned.
