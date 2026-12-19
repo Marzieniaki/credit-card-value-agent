@@ -64,7 +64,9 @@ class Clock:
         self.t += seconds
 
 
-def make_test_client(settings=None, fake=None, today=TODAY, clock=None, visitor=("1.2.3.4", 5000)):
+def make_test_client(
+    settings=None, fake=None, today=TODAY, clock=None, visitor=("1.2.3.4", 5000), github=None
+):
     """A TestClient over create_app with a fake Claude client and fixed date and clock."""
     from fastapi.testclient import TestClient
 
@@ -72,11 +74,13 @@ def make_test_client(settings=None, fake=None, today=TODAY, clock=None, visitor=
     from ccva.web.settings import Settings
 
     fake = fake if fake is not None else FakeClient([])
+    extra = {"github_factory": github.factory()} if github is not None else {}
     app = create_app(
         settings or Settings(api_key_present=True),
         lambda: fake,
         today_fn=lambda: today,
         now_fn=clock or Clock(),
+        **extra,
     )
     return TestClient(app, client=visitor), app
 
