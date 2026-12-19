@@ -63,6 +63,8 @@ def answers_for(card: CardRecord, model: ValueModel, persona: str) -> dict[str, 
             answers[d.id] = BALANCE[persona]
         elif d.kind in ("perk_use", "fee_waiver"):
             answers[d.id] = False
+        elif d.kind == "welcome_offer":
+            answers[d.id] = True
         elif d.kind == "redemption_style":
             answers[d.id] = "mid"
         elif d.kind == "additional_cards":

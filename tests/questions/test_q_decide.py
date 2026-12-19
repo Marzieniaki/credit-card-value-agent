@@ -115,7 +115,7 @@ def _play_dont_know(card, model):
 
 
 def test_cap_on_preferred_with_dont_know(real_cards, real_models):
-    assert len(real_models[PREFERRED].drivers) == 12
+    assert len(real_models[PREFERRED].drivers) == 13
     d, asked_ids = _play_dont_know(real_cards[PREFERRED], real_models[PREFERRED])
     assert d.status == "depends" and len(asked_ids) == MAX_QUESTIONS == 10
     assert len(set(asked_ids)) == 10
@@ -141,6 +141,8 @@ def test_all_answered_never_asks(real_cards, real_models):
         for drv in m.drivers:
             if drv.kind in ("perk_use", "fee_waiver"):
                 known[drv.id] = Decimal(0)
+            if drv.kind == "welcome_offer":
+                known[drv.id] = Decimal(1)
         d = decide(card, m, Answers(known=known), 0, TODAY)
         assert d.status in ("worth_it", "not_worth_it"), card_id
         assert d.value_range.low == d.value_range.mid == d.value_range.high
@@ -224,6 +226,7 @@ def _avion_dashpass_case():
         "additional_cards": 1,
         "perk:dashpass": 1,
         "perk:petro_canada_savings": 0,
+        "welcome_offer": 1,
     }
     return Answers(
         known={k: Decimal(v) for k, v in known.items()},
@@ -242,7 +245,7 @@ def _states(model):
     yield Answers(known={"carried_balance": Decimal(0)})
     known = {"carried_balance": Decimal(0)}
     for d in model.drivers:
-        if d.kind in ("perk_use", "fee_waiver"):
+        if d.kind in ("perk_use", "fee_waiver", "welcome_offer"):
             known[d.id] = Decimal(1)
     yield Answers(known=known)
 

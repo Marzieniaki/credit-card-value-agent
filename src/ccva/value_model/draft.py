@@ -17,7 +17,7 @@ from ccva.value_model.validate import MAX_QUESTION, validate_value_model
 
 MODEL = "claude-opus-5-5"
 MAX_TOKENS = 8000
-YES_NO_KINDS = ("perk_use", "fee_waiver")
+YES_NO_KINDS = ("perk_use", "fee_waiver", "welcome_offer")
 
 
 class DriverWording(BaseModel):
@@ -61,8 +61,8 @@ the program versus statement credits), in words a beginner understands.
 - Use the card's own wording where it helps (for example what counts as a category for this \
 issuer). Do not invent numbers, terms or conditions that are not in the card record.
 
-typical_chance: for perk_use and fee_waiver drivers only, a number from 0 to 1: how likely a \
-typical holder of this card is to say yes. For every other driver, null.
+typical_chance: for perk_use, fee_waiver and welcome_offer drivers only, a number from 0 to 1: \
+how likely a typical holder of this card is to say yes. For every other driver, null.
 """
 
 

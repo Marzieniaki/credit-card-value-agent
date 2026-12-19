@@ -12,6 +12,7 @@ Kind = Literal[
     "carried_balance",
     "perk_use",
     "fee_waiver",
+    "welcome_offer",
     "redemption_style",
     "additional_cards",
 ]

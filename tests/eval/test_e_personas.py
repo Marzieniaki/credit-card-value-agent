@@ -31,6 +31,13 @@ def test_everything_else_takes_folded_categories():
     assert a["additional_cards"] == 0
 
 
+def test_every_persona_can_get_the_welcome_offer():
+    cards, models = load_data(HAND_DATE)
+    for card_id, card in cards.items():
+        for persona in PERSONAS:
+            assert answers_for(card, models[card_id], persona)["welcome_offer"] is True
+
+
 def test_heavy_avion_split():
     cards, models = load_data(HAND_DATE)
     a = answers_for(cards[AVION], models[AVION], "heavy")

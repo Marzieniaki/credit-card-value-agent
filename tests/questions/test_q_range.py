@@ -46,7 +46,7 @@ def test_referee_agrees_on_all_cards(real_cards, real_models, state):
 def _all_answered(model) -> dict[str, Decimal]:
     values = typical_values(model)
     for d in model.drivers:
-        if d.kind in ("perk_use", "fee_waiver"):
+        if d.kind in ("perk_use", "fee_waiver", "welcome_offer"):
             values[d.id] = Decimal(1)
     return values
 

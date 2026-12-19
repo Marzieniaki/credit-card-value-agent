@@ -38,6 +38,8 @@ def _label(session: Session, d: Driver) -> str:
     if d.kind == "fee_waiver":
         conditions = {w.id: w.condition for w in card.card_fee.waivers}
         return f"Fee waiver ({conditions.get(d.ref or '', d.ref)})"
+    if d.kind == "welcome_offer":
+        return "Can get the new-cardholder offer"
     if d.kind == "redemption_style":
         return "How points are redeemed"
     return "Extra cards"
@@ -69,6 +71,8 @@ def _unknown_phrase(session: Session, d: Driver) -> str:
         return f"whether you use {names.get(d.ref or '', d.ref)}"
     if d.kind == "fee_waiver":
         return "whether you qualify for the fee waiver"
+    if d.kind == "welcome_offer":
+        return "whether you can get the welcome offer"
     if d.kind == "redemption_style":
         return "how you use your points"
     return "how many extra cards you get"

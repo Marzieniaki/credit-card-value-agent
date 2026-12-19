@@ -21,6 +21,7 @@ AVION_ANSWERS = Answers(
         "spend:foreign_currency": Decimal(100),
         "redemption_style": Decimal(1),
         "additional_cards": Decimal(0),
+        "welcome_offer": Decimal(1),
     }
 )
 
@@ -74,5 +75,6 @@ def test_all_known_no_perks_is_one_number(real_cards, real_models):
     m = real_models[WS]
     known = {d.id: d.plausible_range.typical for d in m.drivers}
     known |= {"waiver:assets_100k": Decimal(0), "waiver:direct_deposit_4k": Decimal(0)}
+    known |= {"welcome_offer": Decimal(1)}
     r = result_range(real_cards[WS], m, Answers(known=known), TODAY, "year2_plus")
     assert _triple(r) == (Decimal("343.20"),) * 3

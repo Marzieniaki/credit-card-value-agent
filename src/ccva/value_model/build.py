@@ -56,6 +56,8 @@ def build_drivers(card: CardRecord) -> list[Driver]:
         _driver(f"waiver:{waiver.id}", "fee_waiver", waiver.id, CHANCE_PLACEHOLDER)
         for waiver in card.card_fee.waivers
     ]
+    if card.signup_bonuses or card.intro_rates or card.card_fee.first_year_waived:
+        drivers.append(_driver("welcome_offer", "welcome_offer", None, CHANCE_PLACEHOLDER))
     if card.points_program is not None:
         points = card.points_program.cents_per_point
         drivers.append(

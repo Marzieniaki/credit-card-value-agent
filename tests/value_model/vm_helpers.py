@@ -113,7 +113,7 @@ def answer_for(card: CardRecord, overrides: dict | None = None, chance: float = 
             if overrides[d.id] is not None:
                 items.append(overrides[d.id])
             continue
-        is_yes_no = d.kind in ("perk_use", "fee_waiver")
+        is_yes_no = d.kind in ("perk_use", "fee_waiver", "welcome_offer")
         items.append(
             DriverWording(
                 driver_id=d.id,

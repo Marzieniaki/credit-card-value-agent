@@ -97,6 +97,18 @@
         "high": "1",
         "unit": "chance"
       }
+    },
+    {
+      "id": "welcome_offer",
+      "kind": "welcome_offer",
+      "ref": null,
+      "question": "Are you new to the RBC Cash Back Mastercard, so you can get its introductory offer for new cardholders?",
+      "plausible_range": {
+        "low": "0",
+        "typical": "0.5",
+        "high": "1",
+        "unit": "chance"
+      }
     }
   ]
 }
