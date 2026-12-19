@@ -3,10 +3,12 @@ every assumption, the last-verified date and warnings. Every figure comes from c
 
 from decimal import Decimal
 
+from ccva.agent.lines import line_drivers
 from ccva.agent.session import BALANCE, AgentError, Session, money
 from ccva.agent.summary import SummaryFacts, build_summary
 from ccva.calculator import MoneyRange, calculate
 from ccva.calculator.earn import point_values
+from ccva.calculator.money_text import money_text, number_text
 from ccva.cards import freshness
 from ccva.questions import Answers, net_value_range, result_range
 from ccva.questions.evaluate import YES_NO_KINDS, profile_for
@@ -45,19 +47,6 @@ def _label(session: Session, d: Driver) -> str:
     return "Extra cards"
 
 
-def _shown(d: Driver, value: Decimal) -> str:
-    unit = d.plausible_range.unit
-    if unit == "dollars_per_month":
-        return f"${money(value)} a month"
-    if unit == "dollars":
-        return f"${money(value)}"
-    if unit == "chance":
-        return "yes" if value else "no"
-    if unit == "cents_per_point":
-        return f"{value} cents a point"
-    return str(int(value))
-
-
 def _unknown_phrase(session: Session, d: Driver) -> str:
     """What the verdict still depends on, as the end of "It's close: it depends on ..."."""
     if d.kind == "spend_category":
@@ -87,22 +76,66 @@ def _depends_on(session: Session, answers: Answers) -> str | None:
     return _unknown_phrase(session, biggest.driver) if biggest.size > 0 else None
 
 
+def _unsure_note(session: Session, d: Driver) -> str:
+    """The label for a driver answered "not sure" twice (or once, where there is no follow-up)."""
+    r = d.plausible_range
+    if d.kind == "welcome_offer":
+        return "You weren't sure, so the welcome bonus isn't counted."
+    if d.kind == "perk_use":
+        names = {p.id: p.name for p in session.card.perks}
+        return f"You weren't sure, so this counts {names.get(d.ref or '', d.ref)} as not used."
+    if d.kind == "fee_waiver":
+        conditions = {w.id: w.condition for w in session.card.card_fee.waivers}
+        condition = conditions.get(d.ref or "", d.ref)
+        return f"You weren't sure, so this counts the fee waiver ({condition}) as not met."
+    if r.unit == "cents_per_point":
+        what = f"the middle value, {number_text(r.typical)} cents a point"
+    elif r.unit == "cards":
+        what = f"{int(r.typical)} extra cards"
+    else:
+        what = f"a typical {money_text(r.typical)}{_A_MONTH[r.unit]}"
+    return f"{_label(session, d)}: You weren't sure, so this uses {what}."
+
+
+_A_MONTH = {"dollars_per_month": " a month", "dollars": ""}
+
+
 def fill_ins(session: Session) -> tuple[dict[str, Decimal], list[str]]:
-    """A value for every driver: known answers as given, the rest typical (yes/no as no),
-    each fill-in listed as an assumption."""
+    """A value for every driver, with one note per estimated driver, in value-model order.
+
+    A bracket answer is known (its value is the bracket's), noted as rough. A final "not sure"
+    uses the typical value (yes/no as no), noted as such. Every driver is asked, so a driver
+    with neither an answer nor a "not sure" is an error."""
     values: dict[str, Decimal] = {}
     notes: list[str] = []
     for d in session.model.drivers:
         if d.id in session.answers.known:
             values[d.id] = session.answers.known[d.id]
+            if d.id in session.rough:
+                b = session.rough[d.id]
+                notes.append(
+                    f"{_label(session, d)}: You said roughly {b.label}"
+                    f"{_A_MONTH[d.plausible_range.unit]}, so this uses {money_text(b.uses)}."
+                )
             continue
-        yes_no = d.kind in YES_NO_KINDS
-        value = Decimal(0) if yes_no else d.plausible_range.typical
-        values[d.id] = value
-        why = "you did not know" if d.id in session.answers.dont_know else "it was not asked"
-        kind = "the cautious choice" if yes_no else "typical"
-        notes.append(f"{_label(session, d)}: assumed {_shown(d, value)} ({kind}), because {why}.")
+        if d.id not in session.answers.dont_know:
+            raise AgentError(f"unanswered driver {d.id}: every question must be asked first.")
+        values[d.id] = Decimal(0) if d.kind in YES_NO_KINDS else d.plausible_range.typical
+        notes.append(_unsure_note(session, d))
     return values, notes
+
+
+def _estimates(session: Session, line_keys: list[str]) -> dict[str, str]:
+    """Breakdown line key -> "typical" if it uses a "not sure" answer, else "rough" if it uses a
+    bracket answer. Lines built only from exact answers and card terms are left out."""
+    estimates = {}
+    for key in line_keys:
+        needs = line_drivers(session.card, session.model, key) or set()
+        if needs & session.answers.dont_know:
+            estimates[key] = "typical"
+        elif needs & set(session.rough):
+            estimates[key] = "rough"
+    return estimates
 
 
 def build_result(session: Session) -> dict:
@@ -151,6 +184,7 @@ def build_result(session: Session) -> dict:
             point_values(card, profile).mid * 100 if card.points_program is not None else None
         ),
         depends_on=_depends_on(session, answers) if result["verdict"] == "depends" else None,
+        estimates=_estimates(session, [line.key for line in breakdown.lines]),
     )
     result["summary"] = build_summary(result, facts)
     return result

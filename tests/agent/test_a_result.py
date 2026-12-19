@@ -3,7 +3,7 @@
 from datetime import date, timedelta
 
 import pytest
-from a_helpers import AVION, finished_session, session_for
+from a_helpers import AVION, answered_session, data, finished_session, session_for
 
 from ccva.agent.result import build_result
 from ccva.agent.session import AgentError
@@ -33,7 +33,7 @@ def test_fill_in_assumptions_listed():
     r = build_result(finished_session(AVION, WORKED))
     perk_notes = [a for a in r["assumptions"] if "DashPass" in a or "Petro" in a]
     assert len(perk_notes) == 2
-    assert all("no" in a and "did not know" in a for a in perk_notes)
+    assert all("weren't sure" in a and "as not used" in a for a in perk_notes)
     # the breakdown uses the fill-in profile: perks not used -> no perk lines with value
     assert r["breakdown"]["year2_plus"]["mid"] == "158.10"
 
@@ -42,7 +42,7 @@ def test_dont_know_assumption_wording():
     known = dict(WORKED)
     del known["spend:travel"]
     r = build_result(finished_session(AVION, known, dont_know=["spend:travel"]))
-    assert any("$150.00 a month" in a and "did not know" in a for a in r["assumptions"])
+    assert any("typical $150 a month" in a and "weren't sure" in a for a in r["assumptions"])
 
 
 def test_conditional_result():
@@ -75,3 +75,70 @@ def test_balance_warning():
 def test_result_before_finished():
     with pytest.raises(AgentError, match="not finished"):
         build_result(session_for(AVION))
+
+
+# --- labels for rough answers and "you weren't sure" --------------------------------------
+
+TRAVEL = "spend:travel"
+
+
+def test_bracket_note():
+    r = build_result(answered_session(AVION, {TRAVEL: ["unknown", "between"]}))
+    assert (
+        "Monthly spend on travel: You said roughly $150 to $1,000 a month, so this uses $575."
+        in r["assumptions"]
+    )
+
+
+def test_unsure_twice_note():
+    r = build_result(answered_session(AVION, {TRAVEL: ["unknown", "unknown"]}))
+    assert (
+        "Monthly spend on travel: You weren't sure, so this uses a typical $150 a month."
+        in r["assumptions"]
+    )
+
+
+def test_balance_bracket_note_has_no_a_month():
+    r = build_result(answered_session(AVION, {"carried_balance": ["unknown", "under"]}))
+    assert (
+        "Balance carried after the due date: You said roughly under $500, so this uses $250."
+        in r["assumptions"]
+    )
+
+
+def test_yes_no_unsure_note():
+    r = build_result(answered_session(AVION, {"perk:dashpass": "unknown"}))
+    assert (
+        "You weren't sure, so this counts Complimentary DashPass as not used." in r["assumptions"]
+    )
+
+
+def test_welcome_unsure_note():
+    r = build_result(answered_session(AVION, {"welcome_offer": "unknown"}))
+    assert "You weren't sure, so the welcome bonus isn't counted." in r["assumptions"]
+    assert not any(line["key"].startswith("bonus:") for line in r["breakdown"]["lines"])
+
+
+def test_points_and_extra_cards_unsure_notes():
+    unsure = {"redemption_style": "unknown", "additional_cards": "unknown"}
+    notes = build_result(answered_session(AVION, unsure))["assumptions"]
+    assert (
+        "How points are redeemed: You weren't sure, so this uses the middle value, "
+        "1 cents a point." in notes
+    )
+    assert "Extra cards: You weren't sure, so this uses 0 extra cards." in notes
+
+
+def test_no_not_asked_text():
+    cards, _ = data()
+    for card_id in cards:
+        r = build_result(answered_session(card_id))
+        assert not any("not asked" in a for a in r["assumptions"]), card_id
+        assert not any("weren't sure" in a or "roughly" in a for a in r["assumptions"]), card_id
+
+
+def test_unanswered_driver_is_an_error():
+    s = finished_session(AVION, WORKED)
+    s.answers = s.answers.model_copy(update={"dont_know": frozenset()})
+    with pytest.raises(AgentError, match="unanswered driver"):
+        build_result(s)

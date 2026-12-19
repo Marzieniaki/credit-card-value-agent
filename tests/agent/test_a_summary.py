@@ -3,6 +3,9 @@
 from datetime import date
 from decimal import Decimal
 
+from a_helpers import answered_session
+
+from ccva.agent.result import build_result
 from ccva.agent.session import Session
 from ccva.agent.summary import SummaryFacts, build_summary
 from ccva.eval.expected import expected_result, load_data
@@ -121,3 +124,18 @@ def test_depends_after_only_dont_knows_names_a_question():
     assert result["verdict"] == "depends"
     title = result["summary"]["title"]
     assert title.startswith("It's close: it depends on ") and "your answers" not in title
+
+
+def test_summary_marks_estimates():
+    rough = build_result(answered_session(AVION, {"spend:travel": ["unknown", "between"]}))
+    line = next(x for x in rough["summary"]["lines"] if x["label"] == "Rewards on your spending")
+    assert line["estimate"] == "rough"
+    assert line["working"].endswith(" (includes a rough answer)")
+
+    typical = build_result(answered_session(AVION, {"spend:travel": ["unknown", "unknown"]}))
+    line = next(x for x in typical["summary"]["lines"] if x["label"] == "Rewards on your spending")
+    assert line["estimate"] == "typical"
+    assert line["working"].endswith(" (includes a typical value you weren't sure about)")
+
+    exact = build_result(answered_session(AVION))
+    assert all(x["estimate"] == "" for x in exact["summary"]["lines"])

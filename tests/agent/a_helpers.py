@@ -45,6 +45,32 @@ def finished_session(card_id: str, known: dict, dont_know=(), today: date = TODA
     return s
 
 
+def plain_answer(d):
+    """A plain answer a person might give: typical amounts, no to perks, yes to the offer."""
+    unit = d.plausible_range.unit
+    if d.kind == "welcome_offer":
+        return True
+    if unit == "chance":
+        return False
+    if unit == "cents_per_point":
+        return "mid"
+    if unit == "cards":
+        return int(d.plausible_range.typical)
+    return float(d.plausible_range.typical)
+
+
+def answered_session(card_id: str, overrides: dict | None = None) -> Session:
+    """A session run through the real interview. `overrides` maps a driver id to the value,
+    or list of values sent one message at a time, the person gives for it."""
+    s = session_for(card_id)
+    left = {k: list(v) if isinstance(v, list) else [v] for k, v in (overrides or {}).items()}
+    while not s.finished:
+        d = s.driver(s.pending)
+        values = left.get(d.id)
+        s.record_answer(d.id, values.pop(0) if values else plain_answer(d))
+    return s
+
+
 # --- a fake Claude client: replays scripted turns, records every request -----------------
 
 import copy  # noqa: E402

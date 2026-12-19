@@ -154,7 +154,7 @@ def test_skip_becomes_failure_when_required(monkeypatch):
 
 
 def finish_interview(page):
-    for _ in range(12):
+    for _ in range(20):
         if page.locator("#result-section").is_visible():
             break
         expect(page.locator("#message")).to_be_enabled(timeout=10000)
@@ -196,6 +196,16 @@ def test_result_starts_with_the_summary_card(page_at):
     assert order
     # every table row with a working shows it under its label
     expect(page.locator("#result-section tbody .working").first).to_contain_text("× 12 ×")
+    assert errors == []
+
+
+def test_summary_shows_estimate_note(page_at):
+    # "not sure" twice to travel: the rewards line says it includes a typical value
+    page, _, errors = page_at(AutoModel(AVION, "light", wrong={"spend:travel": "unknown"}))
+    start_with_keyboard(page)
+    finish_interview(page)
+    card = page.locator("#result-section .summary-card")
+    expect(card).to_contain_text("(includes a typical value you weren't sure about)")
     assert errors == []
 
 

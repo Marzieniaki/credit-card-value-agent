@@ -9,8 +9,9 @@ from datetime import date
 
 import pytest
 
+from ccva.agent.lines import line_drivers
 from ccva.agent.result import build_result
-from ccva.eval.expected import expected_session, line_drivers
+from ccva.eval.expected import expected_session
 
 HAND_DATE = date(2026, 12, 11)
 
