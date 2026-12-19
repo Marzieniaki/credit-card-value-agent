@@ -139,3 +139,17 @@ def test_summary_marks_estimates():
 
     exact = build_result(answered_session(AVION))
     assert all(x["estimate"] == "" for x in exact["summary"]["lines"])
+
+
+def test_extra_cards_line_is_not_marked_by_other_estimates():
+    # Review finding: an exact extra-card count was marked as a typical value because
+    # everything-else spending was "not sure".
+    for card_id in (
+        "cibc_aventura_visa_infinite",
+        "rbc_cash_back_preferred_world_elite_mastercard",
+    ):
+        unsure = {"additional_cards": 2, "spend:everything_else": ["unknown", "unknown"]}
+        s = build_result(answered_session(card_id, unsure))["summary"]
+        line = next(x for x in s["lines"] if x["label"] == "Extra cards")
+        assert line["estimate"] == "", card_id
+        assert "includes" not in line["working"], card_id

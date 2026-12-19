@@ -18,6 +18,8 @@ def line_drivers(card: CardRecord, model: ValueModel, line_key: str) -> set[str]
         return {i for i in ids if i.startswith("waiver:")}
     if line_key == "interest":
         return {"carried_balance"}
+    if line_key == "additional_cards":
+        return {"additional_cards"} & ids
     if line_key.startswith("perk:"):
         return {line_key} if line_key in ids else None
     needs = None
