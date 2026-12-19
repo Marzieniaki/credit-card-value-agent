@@ -1,6 +1,7 @@
 """Card requests: GET /api/banks and POST /api/card-requests, with a fake GitHub."""
 
 import logging
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 
@@ -191,6 +192,7 @@ def test_key_never_in_any_response(fake):
 
 
 def test_parallel_requests_respect_visitor_limit(client, fake):  # Review Focus 2
+    fake.delay = 0.05  # without it the fake answers at once and requests never overlap
     with ThreadPoolExecutor(max_workers=10) as pool:
         codes = list(pool.map(lambda i: post(client, card=f"Card {i}").status_code, range(10)))
     assert sorted(codes) == [201] * 3 + [429] * 7
@@ -203,3 +205,44 @@ def test_cards_still_work_when_github_is_down(client, fake):
     r = client.get("/api/cards")
     assert r.status_code == 200 and len(r.json()) == 5
     assert client.post("/api/sessions", json={"card_id": AVION}).status_code == 201
+
+
+def test_slow_github_does_not_stall_the_cards():
+    # A GitHub outage must not break the card check: slow card requests from many visitors
+    # must not take every server worker, so the card list still answers at once.
+    fake = FakeGitHub(delay=0.5)
+    settings = Settings(
+        api_key_present=True,
+        card_requests_repo="owner/requests",
+        card_requests_token_present=True,
+        trusted_proxy_hops=1,
+    )
+    app = create_app(
+        settings,
+        lambda: FakeClient([]),
+        today_fn=lambda: TODAY,
+        now_fn=Clock(),
+        github_factory=fake.factory(),
+    )
+    with TestClient(app) as client:  # one event loop, so one shared pool of workers
+
+        def request(i):
+            return client.post(
+                "/api/card-requests",
+                json={"bank": "TD", "card": f"Card {i}"},
+                headers={"X-Forwarded-For": f"10.0.0.{i}"},
+            ).status_code
+
+        with ThreadPoolExecutor(max_workers=45) as pool:
+            codes = pool.map(request, range(45))
+            time.sleep(0.3)  # the card requests are now in flight
+            started = time.monotonic()
+            cards = client.get("/api/cards")
+            took = time.monotonic() - started
+            codes = list(codes)
+    assert cards.status_code == 200
+    assert took < 1.5, f"/api/cards took {took:.1f}s behind slow card requests"
+    assert set(codes) <= {201, 503}
+    # turned-away requests gave their place back: only the ones GitHub took are counted
+    assert codes.count(201) == len(fake.issues) == app.state.request_daily._count
+    assert 503 in codes

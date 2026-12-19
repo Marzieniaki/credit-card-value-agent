@@ -132,3 +132,19 @@ def test_card_request_settings(caplog):
         s = Settings.from_env({"CARD_REQUESTS_REPO": bad, "CARD_REQUESTS_TOKEN": "t"})
         assert s.card_requests_repo == "" and not s.card_requests_ready
     assert "not in owner/name form" in caplog.text
+
+
+def test_counters_give_back_a_reserved_place():
+    daily, visitors = DailyCounter(1), VisitorCounter(1)
+    assert daily.try_start(TODAY) and not daily.try_start(TODAY)
+    daily.release(TODAY)
+    assert daily.try_start(TODAY)
+    assert visitors.try_start(TODAY, "a") and not visitors.try_start(TODAY, "a")
+    visitors.release(TODAY, "a")
+    assert visitors.try_start(TODAY, "a")
+    # a release never goes below zero, and a release from yesterday changes nothing
+    fresh = DailyCounter(1)
+    fresh.release(TODAY)
+    assert fresh.try_start(TODAY) and not fresh.try_start(TODAY)
+    visitors.release(TODAY - timedelta(days=1), "a")
+    assert not visitors.try_start(TODAY, "a")

@@ -2,6 +2,7 @@
 
 import json
 import sys
+import time
 from pathlib import Path
 
 import httpx
@@ -98,16 +99,19 @@ class FakeGitHub:
     """Stands in for GitHub's issues API behind httpx.MockTransport: the real client code runs,
     nothing goes over the network. Records every request it receives, in order."""
 
-    def __init__(self, fail_status=None, fail_error=None, bad_json=False):
+    def __init__(self, fail_status=None, fail_error=None, bad_json=False, delay=0.0):
         self.issues: list[dict] = []
         self.comments: list[tuple[int, str]] = []
         self.requests: list[httpx.Request] = []
         self.fail_status = fail_status
         self.fail_error = fail_error
         self.bad_json = bad_json
+        self.delay = delay  # seconds per call, so parallel requests really overlap
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
+        if self.delay:
+            time.sleep(self.delay)
         if self.fail_error is not None:
             raise self.fail_error
         if self.fail_status is not None:

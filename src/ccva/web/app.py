@@ -69,6 +69,7 @@ def _setup_logging() -> None:
 ROOT = Path(__file__).resolve().parents[3]
 STATIC = Path(__file__).resolve().parent / "static"
 MAX_BODY_BYTES = 4096
+GITHUB_SLOTS = 4  # card-request calls to GitHub running at once
 
 BASELINE = "These figures compare having this card with not having it."
 TABLE_NOTE = (
@@ -157,10 +158,13 @@ def create_app(
     app.state.github = None
     # Checking room and counting a start happen together, so starts sent at once can't all pass.
     start_lock = threading.Lock()
-    # Card requests run one at a time, from the limit check to the count: so the limits hold
-    # for requests sent at once, and two identical ones can't both open an issue. The cost: a
-    # slow GitHub makes other requesters wait (at most two 10-second calls).
+    # Card requests reserve their place in both counters under a short lock (so the limits hold
+    # for requests sent at once), call GitHub outside it, and give the place back if GitHub
+    # fails. At most GITHUB_SLOTS calls run at once; a request that finds them all busy gets
+    # "not available" straight away, so a slow GitHub can't take every server worker and stall
+    # the card check.
     request_lock = threading.Lock()
+    github_slots = threading.BoundedSemaphore(GITHUB_SLOTS)
 
     def client() -> Any:
         if app.state.client is None:
@@ -223,25 +227,35 @@ def create_app(
         if not settings.card_requests_ready:
             return _request_error(503, "unavailable")
         today, visitor = today_fn(), _visitor(request)
+        visitors, daily = app.state.request_visitors, app.state.request_daily
         with request_lock:
-            if not app.state.request_visitors.has_room(today, visitor):
+            if not visitors.try_start(today, visitor):
                 return _request_error(429, "visitor_limit", n=settings.card_requests_per_visitor)
-            if not app.state.request_daily.has_room(today):
+            if not daily.try_start(today):
+                visitors.release(today, visitor)
                 return _request_error(429, "daily_limit")
-            try:
-                status = file_request(github(), req, today)
-            except GITHUB_ERRORS as exc:
-                # The type and HTTP status only: never GitHub's answer, the key or the request.
-                code = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else None
-                log.warning(
-                    "card request failed: %s%s",
-                    type(exc).__name__,
-                    f" status={code}" if code else "",
-                )
-                return _request_error(503, "unavailable")
+
+        def give_back() -> None:
             # Only a request that reached GitHub counts toward the limits.
-            app.state.request_visitors.try_start(today, visitor)
-            app.state.request_daily.try_start(today)
+            with request_lock:
+                visitors.release(today, visitor)
+                daily.release(today)
+
+        if not github_slots.acquire(blocking=False):
+            give_back()
+            return _request_error(503, "unavailable")
+        try:
+            status = file_request(github(), req, today)
+        except GITHUB_ERRORS as exc:
+            give_back()
+            # The type and HTTP status only: never GitHub's answer, the key or the request.
+            code = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else None
+            log.warning(
+                "card request failed: %s%s", type(exc).__name__, f" status={code}" if code else ""
+            )
+            return _request_error(503, "unavailable")
+        finally:
+            github_slots.release()
         log.info("card request: %s", status)
         return {"status": status}
 
