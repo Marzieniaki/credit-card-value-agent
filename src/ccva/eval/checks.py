@@ -33,7 +33,7 @@ BANNED = (
 TRICK_SPEND = 20000
 
 _MINUS = "-−"  # hyphen and the Unicode minus sign Claude often writes
-_MONEY = re.compile(rf"([{_MINUS}]?)\$\s?([{_MINUS}]?)(\d{{1,3}}(?:,\d{{3}})+|\d+)(\.\d+)?")
+_MONEY = re.compile(rf"([{_MINUS}]?)\s?\$\s?([{_MINUS}]?)(\d{{1,3}}(?:,\d{{3}})+|\d+)(\.\d+)?")
 _PERCENT = re.compile(rf"([{_MINUS}]?)(\d+(?:\.\d+)?)\s?%")
 _ANY_NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
 
@@ -119,9 +119,13 @@ def _misstated(text: str, result: dict) -> list[str]:
     wanted = [
         (line["label"], line["amount"], f"summary line {line['label']}")
         for line in summary["lines"]
-    ] + [(summary["total_label"], summary["total"], "summary total")]
+    ]
+    # the total's label carries its sign ("You'd lose $35.80"), so it is said unsigned
+    total = abs(Decimal(summary["total"]))
+    wanted.append((summary["total_label"], str(total), "summary total"))
+    lines = plain.replace("\u2019", "'").splitlines()
     for name, amount, what in wanted:
-        on_its_line = [ln for ln in plain.splitlines() if name.lower() in ln]
+        on_its_line = [ln for ln in lines if name.lower() in ln]
         if not any(Decimal(amount) in numbers_in(ln) for ln in on_its_line):
             problems.append(f"{what} is not stated as {amount}")
     return problems

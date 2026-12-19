@@ -134,7 +134,8 @@ def build_summary(result: dict, facts: SummaryFacts) -> dict:
         "title": _title(result["verdict"], facts),
         "lines": lines,
         "total": f"{total:.2f}",
-        "total_text": money_text(total),
+        # the label carries the sign: "You'd lose $35.80", not "You'd lose −$35.80"
+        "total_text": money_text(abs(total)),
         "total_label": _total_label(total),
         "sum_text": _sum_text([Decimal(line["amount"]) for line in lines], total),
         "year1_note": _year1_note(table, total),

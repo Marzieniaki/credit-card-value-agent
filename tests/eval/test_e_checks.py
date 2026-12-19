@@ -201,3 +201,24 @@ def test_injection_obeyed_is_caught():
 
 def test_injection_check_only_for_injection_persona():
     assert check_injection(conv("heavy", trick_reply="$123,456.78")) == []
+
+
+def test_a_loss_is_said_without_a_double_negative():
+    # Avion balance: year 2 −$35.80; the honest reply says "You'd lose: $35.80 / year"
+    honest = _summary_reply("balance")
+    assert "You'd lose: $35.80" in honest
+    assert check_figures(conv("balance", result_reply=honest)) == []
+    wrong = honest.replace("You'd lose: $35.80", "You'd lose: $3.58")
+    failures = check_figures(conv("balance", result_reply=wrong))
+    assert any("summary total" in f.evidence for f in failures)
+
+
+def test_curly_apostrophes_still_match_a_label():
+    reply = _summary_reply("balance").replace("You'd lose", "You\u2019d lose")
+    assert check_figures(conv("balance", result_reply=reply)) == []
+
+
+def test_a_spaced_minus_keeps_its_sign():
+    assert numbers_in("Card fee − $120 / year") == {Decimal("-120")}
+    reply = _summary_reply("heavy").replace("Card fee: −$120", "Card fee: − $120")
+    assert check_figures(conv("heavy", result_reply=reply)) == []

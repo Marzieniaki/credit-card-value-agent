@@ -57,7 +57,9 @@ def test_worth_it_comes_out_ahead():
 def test_a_loss_says_how_much():
     s = summary_for(AVION, "balance")  # year 2: −$35.80
     assert s["title"] == "Why it isn't worth it for you"
-    assert s["total_label"] == "You'd lose" and s["total_text"] == "−$35.80"
+    # the label carries the sign: "You'd lose $35.80", never "You'd lose −$35.80"
+    assert s["total_label"] == "You'd lose" and s["total_text"] == "$35.80"
+    assert s["total"] == "-35.80"
     assert s["sum_text"].endswith("= −35.80")
     labels = [line["label"] for line in s["lines"]]
     assert "Interest on your balance" in labels and "Foreign transaction fees" in labels
