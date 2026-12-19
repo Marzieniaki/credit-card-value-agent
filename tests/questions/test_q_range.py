@@ -72,6 +72,14 @@ def test_all_answered_without_perks_collapses(real_cards, real_models):
         assert r.low == r.mid == r.high == value_at(card, m, values, TODAY), card_id
 
 
+def test_dont_know_yes_no_counts_as_no_in_mid(real_cards, real_models):
+    card, m = real_cards[AVION], real_models[AVION]
+    unsure = net_value_range(card, m, Answers(dont_know=frozenset({"perk:dashpass"})), TODAY)
+    no = net_value_range(card, m, Answers(known={"perk:dashpass": Decimal(0)}), TODAY)
+    assert unsure.mid == no.mid
+    assert unsure.high >= no.mid
+
+
 def test_answer_outside_plausible_range_moves_range(real_cards, real_models):
     card, m = real_cards[CIBC], real_models[CIBC]
     usual = net_value_range(card, m, Answers(known={"spend:grocery": Decimal(600)}), TODAY)

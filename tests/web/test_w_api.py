@@ -127,7 +127,7 @@ def test_result_after_end_has_everything(client, app, clock):
     )
     body = client.get(f"/api/sessions/{sid}/result").json()
     assert body["verdict"] == "worth_it"
-    assert body["ranges"]["year2_plus"] == {"low": "287.16", "mid": "523.72", "high": "951.66"}
+    assert body["ranges"]["year2_plus"] == {"low": "287.16", "mid": "489.59", "high": "951.66"}
     assert body["breakdown"]["year2_plus"]["mid"] == "489.59"
     assert body["baseline"] == BASELINE and body["table_note"] == TABLE_NOTE
     assert body["disclaimer"].startswith("This tool gives an estimate for education only.")

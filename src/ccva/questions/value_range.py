@@ -42,7 +42,12 @@ def unknown_drivers(model: ValueModel, answers: Answers) -> list[Driver]:
 
 
 def _base(model: ValueModel, answers: Answers) -> dict[str, Decimal]:
-    return typical_values(model) | dict(answers.known)
+    """Known answers, else typical values; a yes/no driver answered "not sure" counts as no."""
+    base = typical_values(model) | dict(answers.known)
+    for d in model.drivers:
+        if d.id in answers.dont_know and d.plausible_range.unit == "chance":
+            base[d.id] = d.plausible_range.low
+    return base
 
 
 def driver_swings(

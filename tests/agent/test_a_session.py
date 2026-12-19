@@ -7,7 +7,6 @@ import pytest
 from a_helpers import AVION, PREFERRED, session_for
 
 from ccva.agent.session import AgentError
-from ccva.questions import MAX_QUESTIONS
 
 
 def test_open_card_returns_first_question():
@@ -138,12 +137,12 @@ def test_unknown_counts_as_asked():
     assert "next" in out or "stop" in out
 
 
-def test_never_more_than_eight_questions():
+def test_preferred_asks_every_driver():
     s = session_for(PREFERRED)
     s.record_answer("carried_balance", 0)
     while not s.finished:
         s.record_answer(s.pending, "unknown")
-    assert s.asked <= MAX_QUESTIONS
+    assert s.asked == len(s.model.drivers) == 13
     assert s.pending is None
 
 
@@ -161,7 +160,7 @@ def test_balance_rule_fires():
     while "next" in out:
         out = s.record_answer(s.pending, typical_answer(s, s.pending))
     assert out["stop"]["verdict"] == "worth_it_if_paid_in_full"
-    assert s.conditional and s.finished and s.asked <= MAX_QUESTIONS
+    assert s.conditional and s.finished and s.asked == len(s.model.drivers)
     assert set(out["stop"]["value_range"]) == {"low", "mid", "high"}
 
 

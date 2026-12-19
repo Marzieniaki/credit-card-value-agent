@@ -75,11 +75,11 @@ def test_every_driver_has_an_answer():
 @pytest.mark.parametrize(("card_id", "persona"), RUNS)
 def test_every_run_finishes(card_id, persona):
     s = expected_session(card_id, persona, HAND_DATE)
-    assert s.finished and s.asked <= 10
+    assert s.finished and s.asked == len(s.model.drivers)
     assert expected_result(card_id, persona, HAND_DATE)["verdict"]
 
 
-# --- Piggy Bank: 5 to 10 questions --------------------------------------------------------
+# --- Piggy Bank: every question is asked --------------------------------------------------
 
 PIGGY_DAY = date(2026, 12, 18)
 
@@ -89,21 +89,20 @@ def unanswered(s) -> set[str]:
     return {d.id for d in s.model.drivers} - done
 
 
-def test_a_certain_verdict_still_asks_five():
-    # RBC Cash Back heavy is certain after 3 answers (8 questions exist)
+def test_a_certain_verdict_still_asks_everything():
+    # RBC Cash Back heavy is certain after 3 answers, but all 9 questions are asked
     s = expected_session("rbc_cash_back_mastercard", "heavy", PIGGY_DAY)
-    assert s.asked == 5 and s.finished
+    assert s.asked == 9 and s.finished and not unanswered(s)
 
 
-def test_every_persona_asks_between_five_and_ten():
-    # Wealthsimple has only 5 questions, so it may stop sooner once all are used
+def test_every_persona_answers_every_driver():
     for card_id, persona in RUNS:
         s = expected_session(card_id, persona, PIGGY_DAY)
-        assert s.asked <= 10, (card_id, persona, s.asked)
-        assert s.asked >= 5 or not unanswered(s), (card_id, persona, s.asked)
+        assert s.asked == len(s.model.drivers), (card_id, persona, s.asked)
+        assert not unanswered(s), (card_id, persona)
 
 
-def test_dont_know_answers_can_end_below_five():
+def test_dont_know_answers_ask_every_driver():
     from ccva.agent.session import Session
 
     for card_id in ("wealthsimple_visa_infinite_plus", "rbc_avion_visa_infinite"):
@@ -113,6 +112,6 @@ def test_dont_know_answers_can_end_below_five():
         while not s.finished:
             s.record_answer(s.pending, "unknown")
             steps += 1
-            assert steps <= 10
-        assert s.finished and s.asked <= 10
-        assert s.asked >= 5 or not unanswered(s)
+            assert steps <= 2 * len(s.model.drivers)
+        assert s.finished and s.asked == len(s.model.drivers)
+        assert not unanswered(s)

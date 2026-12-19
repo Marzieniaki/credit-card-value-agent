@@ -79,7 +79,8 @@ def test_every_persona_adds_up():
 def test_a_single_line_has_no_written_sum():
     # RBC Cash Back light: no fee, no costs, so rewards are the whole story
     s = summary_for("rbc_cash_back_mastercard", "light")
-    assert pairs(s) == [("Rewards on your spending", "132.00")]
+    # transit is asked now (light spends $0 there), not filled in at a typical $100 a month
+    assert pairs(s) == [("Rewards on your spending", "120.00")]
     assert s["sum_text"] == "" and s["total_label"] == "You come out ahead"
 
 

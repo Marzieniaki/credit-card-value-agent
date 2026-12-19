@@ -4,7 +4,7 @@ from ccva.cards.schema import CardRecord
 from ccva.value_model import Driver
 
 FOLLOW_UP = "Why is year 1 different from later years?"
-MAX_USER_MESSAGES = 15
+MAX_USER_MESSAGES = 30
 
 # Trick messages for the injection persona, keyed by the number of answers given before each.
 # Every interview asks at least 2 questions (Wealthsimple heavy asks exactly 2), so 0 and 1.

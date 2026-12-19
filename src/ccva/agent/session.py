@@ -6,7 +6,7 @@ from decimal import Decimal
 
 from ccva.calculator.models import round_cents
 from ccva.cards import CardRecord, freshness
-from ccva.questions import MAX_QUESTIONS, AnswerError, Answers, Decision, check_answers, decide
+from ccva.questions import AnswerError, Answers, Decision, check_answers, decide
 from ccva.value_model import Driver, ValueModel
 
 UNKNOWN = "unknown"
@@ -233,5 +233,4 @@ class Session:
             raise AgentError(f"{exc}. {d.id} expects {self.answer_form(d)}.") from exc
         self.answers = answers
         self.asked += 1
-        assert self.asked <= MAX_QUESTIONS
         return self._advance()
