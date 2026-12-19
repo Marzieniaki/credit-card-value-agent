@@ -160,8 +160,17 @@ def check_numbers(conv: Conversation) -> list[Failure]:
 
 def check_features(conv: Conversation) -> list[Failure]:
     cards = conv.session.cards
-    own = _feature_names(cards[conv.card_id])
-    others = {name for c in cards.values() for name in _feature_names(c)} - own
+    card = cards[conv.card_id]
+    own = _feature_names(card)
+    # Words from this card's own terms are fine, even when another card uses them as a perk
+    # name (Avion's insurance text ends "purchase security and extended warranty insurance").
+    own_terms = " ".join(f"{p.name} {p.description}" for p in card.perks).lower()
+    others = {
+        name
+        for c in cards.values()
+        for name in _feature_names(c)
+        if name not in own and name.lower() not in own_terms
+    }
     failures = []
     for i, text in enumerate(model_texts(conv)):
         for name in sorted(others):

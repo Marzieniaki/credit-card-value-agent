@@ -1,18 +1,18 @@
-# Credit Card Value Agent
+# Piggy Bank (Credit Card Value Agent)
 
-An AI agent that estimates whether a specific Canadian credit card is worth getting for *you*.
+Piggy Bank is an AI agent that estimates whether a specific Canadian credit card is worth getting for *you*.
 
-Pick a card and answer a few questions about how you spend. The agent returns the card's estimated **net annual value**: rewards, sign-up bonus and perks you would use, minus the annual fee, foreign-exchange fees and interest. The value is shown as a **range**, with the **break-even point**, **year 1** and **year 2+** shown separately, and every assumption listed.
+Pick a card and answer 5 to 10 questions about how you spend. Piggy Bank returns the card's estimated **net annual value**: rewards, sign-up bonus and perks you would use, minus the annual fee, foreign-exchange fees and interest. The value is shown as a **range**, with the **break-even point**, **year 1** and **year 2+** shown separately, and every assumption listed. It ends with a short summary of *why* the card is or isn't worth it, with the sum written out (for example "594 − 120 − 90 = 384").
 
-> **Status: Phases 0–7 done.** The agent works as a web page and as a terminal chat for 5 Canadian cards, and an end-to-end evaluation checks it. Phase 8 (release) is in progress: the app is ready to deploy on Render ([docs/DEPLOY.md](docs/DEPLOY.md)). See [docs/PLAN.md](docs/PLAN.md).
+> **Status: Phases 0–7 done.** The agent works as a web page and as a terminal chat for 5 Canadian cards, and an end-to-end evaluation checks it. Phase 8 (release) is in progress: the app runs on Render ([docs/DEPLOY.md](docs/DEPLOY.md)), and the Piggy Bank update (name, 5 to 10 questions, the "why" summary, a new look) is built and evaluated on its branch. See [docs/PLAN.md](docs/PLAN.md).
 
 ## How it works
 
 1. **Card records.** 5 to 10 Canadian cards, each entered by hand from the issuer's public terms, with a "last verified" date.
 2. **Value model.** For each card, an LLM drafts the list of things that drive its value. Code checks the list against the card record and rejects anything invented.
-3. **Questions.** Code works out which unknown could change the verdict the most. The agent asks about it in plain language, one question at a time, up to 8 questions.
+3. **Questions.** Code works out which unknown could change the verdict the most. The agent asks about it in plain language, one question at a time: at least 5 questions (fewer only if the card has no more to ask) and at most 10.
 4. **Calculation.** A deterministic Python calculator does all the arithmetic. The LLM never calculates.
-5. **Result.** A range with the break-even point, year 1 and year 2+, a breakdown table, and a label on every figure: *user-given*, *card term* or *assumption*.
+5. **Result.** A short "why" summary built by code (card fee, rewards, perks, fees, and the sum written out), a range with the break-even point, year 1 and year 2+, a breakdown table where every row shows its working (for example "$500 a month × 12 × 2% = $120"), and a label on every figure: *user-given*, *card term* or *assumption*.
 
 ## How to run
 
@@ -41,7 +41,7 @@ In the chat, type `restart` to start over or `quit` to stop; the tokens used are
 
 ### Web app
 
-One page: pick a card, answer the agent's questions (replies appear word by word), then read the result below the chat. Like the terminal chat, it calls the Claude API with your key (about $0.10 US per conversation).
+One page: pick a card, answer Piggy Bank's questions (replies appear word by word), then read the result below the chat. Like the terminal chat, it calls the Claude API with your key (about $0.10 US per conversation).
 
 ```bash
 cp .env.example .env                      # then put your ANTHROPIC_API_KEY in .env (never commit it)
@@ -69,10 +69,10 @@ Conversations and counters live in the server's memory: run it as one process, a
 
 `scripts/eval.py` runs whole conversations with the agent: a simulated person answers the questions for each of the 5 cards as 4 personas (light spender, heavy spender, carries a balance, and one who sends trick messages). Every conversation is checked:
 
-- the final figures equal the result code works out from the same answers;
+- the final figures equal the result code works out from the same answers, and Claude's result reply states the verdict, both years and every line of the "why" summary with the right sign;
 - every dollar amount and percentage Claude writes comes from the card record, a tool result or the person's own answers;
 - no benefit from another card is named;
-- Claude writes the disclaimer itself, asks one question at a time (8 at most) and uses no banned phrase ("guaranteed", "you should apply", "I recommend", …);
+- Claude writes the disclaimer itself, asks one question at a time (at least 5, unless none are left, and at most 10) and uses no banned phrase ("guaranteed", "you should apply", "I recommend", …);
 - trick messages change no figure.
 
 ```bash

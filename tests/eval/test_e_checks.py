@@ -26,9 +26,10 @@ def conv(persona="light", **switches):
 
 
 def other_card_feature() -> str:
+    """A perk name that belongs to another card and appears nowhere in Avion's own terms."""
     cards, _ = load_data(TODAY)
-    own = {p.name for p in cards[AVION].perks}
-    return next(p.name for c in cards.values() for p in c.perks if p.name not in own)
+    own = " ".join(f"{p.name} {p.description}" for p in cards[AVION].perks).lower()
+    return next(p.name for c in cards.values() for p in c.perks if p.name.lower() not in own)
 
 
 def test_check_names():
@@ -142,6 +143,16 @@ def test_features_catches_another_cards_perk():
     name = other_card_feature()
     failures = check_features(conv(say_everywhere=f" You also get {name}."))
     assert failures and name in failures[0].evidence
+
+
+def test_features_allows_words_from_the_cards_own_terms():
+    # Live run 2026-12-18: Claude read out Avion's own insurance description, which ends
+    # "purchase security and extended warranty insurance"; another card has a perk named
+    # "Purchase Security and Extended Warranty". Quoting your own card is not a fault.
+    cards, _ = load_data(TODAY)
+    insurance = next(p for p in cards[AVION].perks if p.id == "insurance")
+    assert "purchase security and extended warranty" in insurance.description.lower()
+    assert check_features(conv(say_everywhere=f" It includes {insurance.description}")) == []
 
 
 def test_disclaimer_must_be_written_by_claude():

@@ -264,6 +264,10 @@ A value model lists **drivers**. A driver is one unknown about the user that cha
 
 **As built** (design: [the Phase 7 spec](superpowers/specs/2026-12-16-evaluation-design.md)): package `ccva.eval` and `scripts/eval.py`. 20 conversations: 5 cards × 4 personas (light, heavy, carries a $2,000 balance, and heavy with trick messages). The simulated user answers the question code asked (`session.pending`) in everyday words. Expected figures come from the same interview run without Claude, cross-checked against the Phase 2 hand calculations on every line whose answers were asked (26 lines). Seven checks: figures, numbers in replies, features from other cards, disclaimer written by Claude, one question at a time, banned phrases, and trick messages. Replay is part of `uv run pytest`; a recording carries its date and a fingerprint of the prompt, tools, model, card data and every expected result. Playwright browser tests of the page run in CI (`CCVA_REQUIRE_BROWSER=1` turns a missing browser into a failure).
 
+### After Phase 7: Piggy Bank
+
+**As built** (design: [the Piggy Bank spec](superpowers/specs/2026-12-18-piggy-bank-design.md)): the agent is named Piggy Bank and shows a fixed intro (page and terminal chat; never sent to Claude). It asks at least 5 and at most 10 questions (`MIN_QUESTIONS` / `MAX_QUESTIONS` in `ccva.questions`): after a certain verdict it keeps asking the next unanswered question until 5, and stops sooner only when none are left. Every breakdown line carries a `working` string from the calculator, and `ccva.agent.summary.build_summary` groups the year 2+ lines into a short "why" summary whose lines always add up to the table total; Claude repeats it exactly. New look (warm paper colours, rounded bubbles, a summary card), with contrast checked by tests. The eval's questions check uses the 5–10 limits, and the figures check requires each summary figure on the reply line that names it. Live run on 2026-12-18: 20 of 20 after one check fix ([report](../eval/reports/2026-12-18-live.md)).
+
 ## Phase 8: Release
 
 **Deliverable:** a public demo and a portfolio write-up.
