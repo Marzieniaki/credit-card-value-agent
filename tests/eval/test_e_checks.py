@@ -72,6 +72,17 @@ def test_figures_checks_what_claude_says_in_the_result():
     assert check_figures(conv(result_reply=table)) == []
 
 
+def test_isnt_worth_it_states_the_not_worth_it_verdict():
+    # Seen in the ask-everything live run: "the card isn't worth it for you" is the verdict.
+    for word in ("isn't", "isn\u2019t"):
+        reply = (
+            f"The card {word} worth it for you. Year 1: $550.00. Year 2 onward: $0.00.\n\n"
+            "Card fee −$120 / year. Rewards on your spending +$120 / year. "
+            "You break even: $0 / year."
+        )
+        assert check_figures(conv(result_reply=reply)) == [], word
+
+
 def _summary_reply(persona: str, drop: str | None = None, flip_total: bool = False) -> str:
     from e_helpers import _honest_lines
 

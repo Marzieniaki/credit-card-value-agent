@@ -91,6 +91,7 @@ _YEAR = re.compile(r"year\s*(1|2)\b")
 def _misstated(text: str, result: dict) -> list[str]:
     """How the result reply misstates the verdict or the mid figure of either year."""
     plain = text.replace("*", "").lower()
+    plain = plain.replace("isn't", "is not").replace("isn\u2019t", "is not")
     problems = []
     verdict = result["verdict"]
     says = _VERDICT_SAYS[verdict]
