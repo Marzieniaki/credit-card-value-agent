@@ -236,3 +236,9 @@ def test_conversation_log_lines_reach_the_server_output():
     r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env)
     assert r.returncode == 0, r.stderr
     assert "probe line" in r.stderr
+
+
+def test_table_note_says_not_sure_not_unasked():
+    # Every question is asked now: only perks the person wasn't sure about count as not used.
+    assert "weren't asked" not in TABLE_NOTE
+    assert "perks you weren't sure about count as not used" in TABLE_NOTE

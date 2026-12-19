@@ -78,7 +78,7 @@
       "id": "welcome_offer",
       "kind": "welcome_offer",
       "ref": null,
-      "question": "Are you new to the RBC Avion Visa Infinite, so you can get its welcome offer (for example, you haven't had this card before)?",
+      "question": "Are you new to the RBC Avion Visa Infinite, so you can get its welcome offer?",
       "plausible_range": {
         "low": "0",
         "typical": "0.5",
