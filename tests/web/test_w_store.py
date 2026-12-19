@@ -118,3 +118,17 @@ def test_log_end_has_counts_not_text(caplog):
         log_end(conv, "ended")
     assert AVION in caplog.text and "1234" in caplog.text and "ended" in caplog.text
     assert "my secret answer" not in caplog.text
+
+
+def test_card_request_settings(caplog):
+    s = Settings.from_env({})
+    assert (s.card_requests_per_visitor, s.card_requests_per_day) == (3, 50)
+    assert not s.card_requests_ready
+    s = Settings.from_env({"CARD_REQUESTS_REPO": "me/reqs", "CARD_REQUESTS_TOKEN": "tok-x"})
+    assert s.card_requests_ready and s.card_requests_repo == "me/reqs"
+    assert "tok-x" not in repr(s)
+    assert not Settings.from_env({"CARD_REQUESTS_REPO": "me/reqs"}).card_requests_ready
+    for bad in ("me", "me/reqs/x", "https://github.com/me/reqs", "me/.."):
+        s = Settings.from_env({"CARD_REQUESTS_REPO": bad, "CARD_REQUESTS_TOKEN": "t"})
+        assert s.card_requests_repo == "" and not s.card_requests_ready
+    assert "not in owner/name form" in caplog.text

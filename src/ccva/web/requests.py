@@ -5,11 +5,16 @@ one). The visitor's text is cleaned so it can't mention anyone or carry Markdown
 it only ever appears inside a code block in the issue body, where GitHub makes no links.
 """
 
+import os
 import unicodedata
 from dataclasses import dataclass
 from datetime import date
+from typing import Literal
 
+import httpx
 from pydantic import BaseModel, ConfigDict, Field
+
+from ccva.web.settings import Settings
 
 OTHER = "Other"
 BANKS: tuple[str, ...] = (
@@ -123,3 +128,76 @@ def issue_body(req: CleanRequest, today: date) -> str:
 
 def comment_body(today: date) -> str:
     return f"+1: requested again on {today.isoformat()}."
+
+
+# --- GitHub ---------------------------------------------------------------------------------
+
+GITHUB_API = "https://api.github.com"
+# What callers treat as "GitHub failed": network errors and timeouts, non-2xx answers
+# (HTTPStatusError), and an answer that isn't the JSON we expect.
+GITHUB_ERRORS = (httpx.HTTPError, ValueError, KeyError, TypeError)
+
+
+class GitHubIssues:
+    """The three GitHub issue calls card requests need. Holds the key only inside its client."""
+
+    def __init__(self, repo: str, token: str, transport: httpx.BaseTransport | None = None):
+        self.repo = repo
+        self._http = httpx.Client(
+            base_url=GITHUB_API,
+            timeout=10,
+            transport=transport,
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28",
+            },
+        )
+
+    def __repr__(self) -> str:
+        return f"GitHubIssues(repo={self.repo!r})"
+
+    def find_open(self, title: str) -> int | None:
+        """The number of the open card request with this title (case ignored), if any."""
+        response = self._http.get(
+            f"/repos/{self.repo}/issues",
+            params={"state": "open", "labels": LABEL, "per_page": 100},
+        )
+        response.raise_for_status()
+        items = response.json()
+        if not isinstance(items, list):
+            raise TypeError("issues list expected")
+        wanted = title.casefold()
+        for item in items:
+            if item["title"].casefold() == wanted:
+                return int(item["number"])
+        return None
+
+    def create(self, title: str, body: str) -> None:
+        response = self._http.post(
+            f"/repos/{self.repo}/issues", json={"title": title, "body": body, "labels": [LABEL]}
+        )
+        response.raise_for_status()
+
+    def comment(self, number: int, body: str) -> None:
+        response = self._http.post(
+            f"/repos/{self.repo}/issues/{number}/comments", json={"body": body}
+        )
+        response.raise_for_status()
+
+
+def file_request(
+    github: GitHubIssues, req: CleanRequest, today: date
+) -> Literal["created", "added"]:
+    """A "+1" comment on the open issue for this card, or a new issue."""
+    number = github.find_open(req.title)
+    if number is not None:
+        github.comment(number, comment_body(today))
+        return "added"
+    github.create(req.title, issue_body(req, today))
+    return "created"
+
+
+def default_github_factory(settings: Settings) -> GitHubIssues:
+    """The real client; reads the key from the environment only when it is built."""
+    return GitHubIssues(settings.card_requests_repo, os.environ["CARD_REQUESTS_TOKEN"].strip())
