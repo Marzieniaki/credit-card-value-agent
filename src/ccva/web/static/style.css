@@ -92,6 +92,19 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 }
 
 .error { color: var(--error); font-weight: 600; }
+
+/* "Don't see your card?": the request form under the card list */
+.request summary {
+  display: inline-block; margin-top: 1rem; cursor: pointer; font-weight: 600;
+  padding: 0.5rem 1.25rem; border-radius: 999px;
+  border: 1px solid var(--accent); background: var(--surface); color: var(--accent);
+}
+.request label { display: block; font-weight: 600; margin-top: 0.75rem; }
+.request select, .request input {
+  display: block; width: 100%; max-width: 24rem; box-sizing: border-box; font: inherit; padding: 0.5rem 1rem;
+  border: 1px solid var(--input-border); border-radius: 999px; background: var(--surface); color: var(--text);
+}
+.request button { margin-top: 1rem; }
 .warning { background: var(--warn-bg); border-left: 4px solid var(--warn-border); padding: 0.5rem 0.75rem; margin: 0.5rem 0; border-radius: 4px; }
 .ranges { font-size: 1.05rem; }
 .ranges p { margin: 0.25rem 0; }
