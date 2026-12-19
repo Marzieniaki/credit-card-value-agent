@@ -17,6 +17,7 @@ from ccva.calculator.models import (
     ValueResult,
     round_cents,
 )
+from ccva.calculator.money_text import money_text, number_text
 from ccva.calculator.offers import OfferLine, bonus_lines, intro_lines
 from ccva.cards import freshness
 from ccva.cards.schema import CardRecord
@@ -84,6 +85,7 @@ def _cost_line(cost: CostLine) -> BreakdownLine:
         year2_plus=MoneyRange.flat(_round(cost.year2_plus)),
         basis=cost.basis,
         note=cost.note,
+        working=cost.working,
     )
 
 
@@ -142,6 +144,10 @@ def calculate(card: CardRecord, profile: SpendingProfile, today: date) -> ValueR
     lines = []
     for earn in annual_earn(card, profile.monthly_spend):
         value = _value(earn.units, per_point)
+        working = earn.working
+        if points and working:
+            cents = number_text(per_point.mid * 100)
+            working += f" × {cents}¢ = {money_text(value.mid)}"
         lines.append(
             BreakdownLine(
                 key=earn.key,
@@ -151,6 +157,7 @@ def calculate(card: CardRecord, profile: SpendingProfile, today: date) -> ValueR
                 year2_plus=value,
                 basis="card_term",
                 note=f"{round(earn.units):,} points a year." if points else "",
+                working=working,
             )
         )
     offers = intro_lines(card, profile, today) + bonus_lines(card, profile, today)

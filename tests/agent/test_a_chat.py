@@ -62,6 +62,17 @@ def test_chat_and_quit():
     assert len(client.requests) == 1
 
 
+def test_chat_shows_the_intro_and_the_name():
+    from ccva.agent import INTRO
+
+    code, term, client = _run(["hello", "quit"], [Turn([text("Hi there!")])])
+    assert code == 0
+    assert term.text.index(INTRO) < term.text.index("Hi there!")
+    assert "Piggy Bank: Hi there!" in term.text
+    # the intro is shown, never sent to Claude
+    assert INTRO not in str(client.requests)
+
+
 def test_end_of_input_quits():
     code, term, _ = _run([], [])
     assert code == 0 and "Tokens used" in term.text

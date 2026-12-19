@@ -4,10 +4,13 @@ every assumption, the last-verified date and warnings. Every figure comes from c
 from decimal import Decimal
 
 from ccva.agent.session import BALANCE, AgentError, Session, money
+from ccva.agent.summary import SummaryFacts, build_summary
 from ccva.calculator import MoneyRange, calculate
+from ccva.calculator.earn import point_values
 from ccva.cards import freshness
 from ccva.questions import Answers, net_value_range, result_range
 from ccva.questions.evaluate import YES_NO_KINDS, profile_for
+from ccva.questions.value_range import driver_swings
 from ccva.value_model import Driver
 
 CONDITIONAL_WARNING = (
@@ -53,6 +56,33 @@ def _shown(d: Driver, value: Decimal) -> str:
     return str(int(value))
 
 
+def _unknown_phrase(session: Session, d: Driver) -> str:
+    """What the verdict still depends on, as the end of "It's close: it depends on ..."."""
+    if d.kind == "spend_category":
+        return f"how much you spend on {(d.ref or d.id).replace('_', ' ')}"
+    if d.kind == "foreign_spend":
+        return "how much you spend in foreign currencies"
+    if d.kind == "carried_balance":
+        return "whether you carry a balance"
+    if d.kind == "perk_use":
+        names = {p.id: p.name for p in session.card.perks}
+        return f"whether you use {names.get(d.ref or '', d.ref)}"
+    if d.kind == "fee_waiver":
+        return "whether you qualify for the fee waiver"
+    if d.kind == "redemption_style":
+        return "how you use your points"
+    return "how many extra cards you get"
+
+
+def _depends_on(session: Session, answers: Answers) -> str | None:
+    """The unknown whose answer would move the value most, for a "depends" verdict."""
+    swings = driver_swings(session.card, session.model, answers, session.today)
+    if not swings:
+        return None
+    biggest = max(swings, key=lambda s: s.size)
+    return _unknown_phrase(session, biggest.driver) if biggest.size > 0 else None
+
+
 def fill_ins(session: Session) -> tuple[dict[str, Decimal], list[str]]:
     """A value for every driver: known answers as given, the rest typical (yes/no as no),
     each fill-in listed as an assumption."""
@@ -82,7 +112,8 @@ def build_result(session: Session) -> dict:
             dont_know=answers.dont_know - {BALANCE},
         )
     values, notes = fill_ins(session)
-    breakdown = calculate(card, profile_for(model, values), today)
+    profile = profile_for(model, values)
+    breakdown = calculate(card, profile, today)
 
     warnings = []
     if session.conditional:
@@ -110,4 +141,12 @@ def build_result(session: Session) -> dict:
     if session.conditional:
         worst = net_value_range(card, model, session.answers, today).low
         result["worst_case_with_balance"] = money(worst)
+    facts = SummaryFacts(
+        monthly_spend=profile.total_monthly_spend,
+        cents_per_point=(
+            point_values(card, profile).mid * 100 if card.points_program is not None else None
+        ),
+        depends_on=_depends_on(session, answers) if result["verdict"] == "depends" else None,
+    )
+    result["summary"] = build_summary(result, facts)
     return result

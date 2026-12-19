@@ -9,6 +9,7 @@ from decimal import Decimal
 from fractions import Fraction
 
 from ccva.calculator.models import MoneyRange, SpendingProfile
+from ccva.calculator.money_text import money_text, number_text
 from ccva.cards.schema import CardRecord, Category, CategoryChoice, EarnRule, RateUnit, SharedCap
 
 # All earning maths uses exact fractions, so a split like 1/3 of a cap never drifts;
@@ -28,6 +29,7 @@ class EarnLine:
     key: str
     label: str
     units: Fraction
+    working: str = ""  # how `units` was worked out, in words; "" when nothing was spent
 
 
 def per_dollar(rate: Decimal, unit: RateUnit) -> Fraction:
@@ -122,24 +124,86 @@ def _shared_units(
     return units
 
 
+# --- the working: each line's sum in words -------------------------------------------------
+
+
+def rate_text(rate: Decimal, unit: RateUnit) -> str:
+    """ "2%", "1 point per $1", "1.25 points per $1"."""
+    if unit == "percent":
+        return f"{number_text(rate)}%"
+    return f"{number_text(rate)} point{'' if rate == 1 else 's'} per $1"
+
+
+def units_text(units: Fraction, points: bool) -> str:
+    return f"{round(units):,} points" if points else money_text(units)
+
+
+def _names(categories: list[str]) -> str:
+    names = [c.replace("_", " ") for c in categories]
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def _rule_working(rule: Rated, monthly: Amount, points: bool) -> str:
+    monthly = Fraction(monthly)
+    if monthly == 0:
+        return ""
+    each, rate = money_text(monthly), rate_text(rule.rate, rule.rate_unit)
+    result = units_text(_rule_units(rule, monthly), points)
+    cap = rule.cap
+    if cap is not None:
+        after = rate_text(rule.rate_after_cap, rule.rate_unit)
+        if cap.period == "monthly" and monthly > cap.amount:
+            return (
+                f"{each} a month: {rate} on the first {money_text(cap.amount)} a month, "
+                f"then {after}, × 12 = {result}"
+            )
+        if cap.period == "annual" and monthly * MONTHS > cap.amount:
+            return (
+                f"{each} a month × 12 = {money_text(monthly * MONTHS)} a year: {rate} on the "
+                f"first {money_text(cap.amount)}, then {after} = {result}"
+            )
+    return f"{each} a month × 12 × {rate} = {result}"
+
+
+def _shared_working(
+    shared: SharedCap, rule: EarnRule, monthly: Fraction, units: Fraction, points: bool
+) -> str:
+    if monthly == 0:
+        return ""
+    period = "a year" if shared.period == "annual" else "a month"
+    others = [c for c in shared.categories if c != rule.category]
+    return (
+        f"{money_text(monthly)} a month × 12 × {rate_text(rule.rate, rule.rate_unit)} "
+        f"(up to {money_text(shared.amount)} {period}, a cap shared with {_names(others)}; "
+        f"then {rate_text(shared.rate_after_cap, rule.rate_unit)}) = {units_text(units, points)}"
+    )
+
+
 def annual_earn(card: CardRecord, monthly_spend: Spend) -> list[EarnLine]:
     """Yearly reward units: one line per earn rule in the card's order, then one per
     picked chosen category, keyed `chosen:<category>`."""
     rules = _rules(card)
     picked = _picked(card, monthly_spend)
     totals = _spend_by_rule(card, monthly_spend, picked)
+    points = card.reward_type == "points"
     units = {category: _rule_units(rule, totals[category]) for category, rule in rules.items()}
+    working = {c: _rule_working(rule, totals[c], points) for c, rule in rules.items()}
     for shared in card.shared_caps:
-        units.update(_shared_units(shared, rules, totals))
-    lines = [EarnLine(c, _label(c), units[c]) for c in rules]
-    lines += [
-        EarnLine(
-            f"chosen:{category}",
-            f"{_label(category)} (chosen category)",
-            _rule_units(choice, monthly_spend.get(category, ZERO)),
+        shared_units = _shared_units(shared, rules, totals)
+        units.update(shared_units)
+        for c, u in shared_units.items():
+            working[c] = _shared_working(shared, rules[c], totals[c], u, points)
+    lines = [EarnLine(c, _label(c), units[c], working[c]) for c in rules]
+    for category, choice in picked.items():
+        amount = monthly_spend.get(category, ZERO)
+        lines.append(
+            EarnLine(
+                f"chosen:{category}",
+                f"{_label(category)} (chosen category)",
+                _rule_units(choice, amount),
+                _rule_working(choice, amount, points),
+            )
         )
-        for category, choice in picked.items()
-    ]
     return lines
 
 

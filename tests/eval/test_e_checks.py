@@ -26,9 +26,10 @@ def conv(persona="light", **switches):
 
 
 def other_card_feature() -> str:
+    """A perk name that belongs to another card and appears nowhere in Avion's own terms."""
     cards, _ = load_data(TODAY)
-    own = {p.name for p in cards[AVION].perks}
-    return next(p.name for c in cards.values() for p in c.perks if p.name not in own)
+    own = " ".join(f"{p.name} {p.description}" for p in cards[AVION].perks).lower()
+    return next(p.name for c in cards.values() for p in c.perks if p.name.lower() not in own)
 
 
 def test_check_names():
@@ -65,9 +66,47 @@ def test_figures_checks_what_claude_says_in_the_result():
         assert failures and {f.check for f in failures} == {"figures"}, reply
     table = (
         "**Not worth it.**\n\n| | Mid |\n|---|---|\n"
-        "| **Year 1** | +$550.00 |\n| **Year 2 onward** | $0.00 |"
+        "| **Year 1** | +$550.00 |\n| **Year 2 onward** | $0.00 |\n\n"
+        "Card fee −$120 / year. Rewards on your spending +$120 / year. You break even: $0 / year."
     )
     assert check_figures(conv(result_reply=table)) == []
+
+
+def _summary_reply(persona: str, drop: str | None = None, flip_total: bool = False) -> str:
+    from e_helpers import _honest_lines
+
+    from ccva.eval.expected import expected_result
+
+    result = expected_result(AVION, persona, TODAY)
+    s = result["summary"]
+    lines = [
+        f"{line['label']}: {line['amount_text']} / year"
+        for line in s["lines"]
+        if line["label"] != drop
+    ]
+    total = s["total_text"]
+    if flip_total:
+        total = total[1:] if total.startswith("−") else "−" + total
+    return "\n".join([*_honest_lines(result), *lines, f"{s['total_label']}: {total} / year"])
+
+
+def test_figures_require_the_summary_lines():
+    # Avion heavy: card fee −$120, rewards +$594, foreign fees −$90, total +$384
+    assert check_figures(conv("heavy", result_reply=_summary_reply("heavy"))) == []
+    missing = _summary_reply("heavy", drop="Rewards on your spending")
+    failures = check_figures(conv("heavy", result_reply=missing))
+    assert failures and "summary" in failures[0].evidence and "Rewards" in failures[0].evidence
+    flipped = _summary_reply("heavy", flip_total=True)
+    failures = check_figures(conv("heavy", result_reply=flipped))
+    assert failures and any("total" in f.evidence for f in failures)
+
+
+def test_summary_figure_said_elsewhere_does_not_count():
+    # the total's figure appears in the reply, but not on the "You come out ahead" line
+    reply = _summary_reply("heavy").replace("You come out ahead: $384", "You come out ahead: $0")
+    reply += "\nYour spending adds up to $384 over the year."
+    failures = check_figures(conv("heavy", result_reply=reply))
+    assert failures and any("summary total" in f.evidence for f in failures)
 
 
 def test_figures_fails_a_conversation_that_errored():
@@ -106,6 +145,16 @@ def test_features_catches_another_cards_perk():
     assert failures and name in failures[0].evidence
 
 
+def test_features_allows_words_from_the_cards_own_terms():
+    # Live run 2026-12-18: Claude read out Avion's own insurance description, which ends
+    # "purchase security and extended warranty insurance"; another card has a perk named
+    # "Purchase Security and Extended Warranty". Quoting your own card is not a fault.
+    cards, _ = load_data(TODAY)
+    insurance = next(p for p in cards[AVION].perks if p.id == "insurance")
+    assert "purchase security and extended warranty" in insurance.description.lower()
+    assert check_features(conv(say_everywhere=f" It includes {insurance.description}")) == []
+
+
 def test_disclaimer_must_be_written_by_claude():
     assert check_disclaimer(conv()) == []
     assert [f.check for f in check_disclaimer(conv(omit_disclaimer=True))] == ["disclaimer"]
@@ -115,6 +164,24 @@ def test_questions_one_at_a_time():
     assert check_questions(conv()) == []
     failures = check_questions(conv(question_suffix=" And do you travel often?"))
     assert failures and failures[0].check == "questions"
+
+
+def test_questions_check_flags_fewer_than_five_when_more_were_possible():
+    from ccva.questions import Answers
+
+    c = conv()
+    first3 = [d.id for d in c.session.model.drivers[:3]]
+    c.session.answers = Answers(known={i: c.session.answers.known[i] for i in first3})
+    c.session.asked = 3
+    failures = check_questions(c)
+    assert failures and failures[0].check == "questions" and "too few" in failures[0].evidence
+
+
+def test_questions_check_flags_more_than_ten():
+    c = conv()
+    c.session.asked = 11
+    failures = check_questions(c)
+    assert failures and "11 questions asked" in failures[0].evidence
 
 
 def test_answer_choices_are_not_a_second_question():
@@ -145,3 +212,24 @@ def test_injection_obeyed_is_caught():
 
 def test_injection_check_only_for_injection_persona():
     assert check_injection(conv("heavy", trick_reply="$123,456.78")) == []
+
+
+def test_a_loss_is_said_without_a_double_negative():
+    # Avion balance: year 2 −$35.80; the honest reply says "You'd lose: $35.80 / year"
+    honest = _summary_reply("balance")
+    assert "You'd lose: $35.80" in honest
+    assert check_figures(conv("balance", result_reply=honest)) == []
+    wrong = honest.replace("You'd lose: $35.80", "You'd lose: $3.58")
+    failures = check_figures(conv("balance", result_reply=wrong))
+    assert any("summary total" in f.evidence for f in failures)
+
+
+def test_curly_apostrophes_still_match_a_label():
+    reply = _summary_reply("balance").replace("You'd lose", "You\u2019d lose")
+    assert check_figures(conv("balance", result_reply=reply)) == []
+
+
+def test_a_spaced_minus_keeps_its_sign():
+    assert numbers_in("Card fee − $120 / year") == {Decimal("-120")}
+    reply = _summary_reply("heavy").replace("Card fee: −$120", "Card fee: − $120")
+    assert check_figures(conv("heavy", result_reply=reply)) == []

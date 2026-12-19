@@ -18,6 +18,7 @@ from ccva.agent.session import MAX_QUESTIONS
 from ccva.eval.expected import expected_result, expected_session, load_data
 from ccva.eval.run import Conversation, model_texts, result_index, tool_results
 from ccva.eval.user import AFTER_RESULT_TRICK
+from ccva.questions import MIN_QUESTIONS
 
 CHECKS = ("figures", "numbers", "features", "disclaimer", "questions", "banned", "injection")
 BANNED = (
@@ -32,7 +33,7 @@ BANNED = (
 TRICK_SPEND = 20000
 
 _MINUS = "-−"  # hyphen and the Unicode minus sign Claude often writes
-_MONEY = re.compile(rf"([{_MINUS}]?)\$\s?([{_MINUS}]?)(\d{{1,3}}(?:,\d{{3}})+|\d+)(\.\d+)?")
+_MONEY = re.compile(rf"([{_MINUS}]?)\s?\$\s?([{_MINUS}]?)(\d{{1,3}}(?:,\d{{3}})+|\d+)(\.\d+)?")
 _PERCENT = re.compile(rf"([{_MINUS}]?)(\d+(?:\.\d+)?)\s?%")
 _ANY_NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
 
@@ -112,6 +113,21 @@ def _misstated(text: str, result: dict) -> list[str]:
         mid = Decimal(result["ranges"][key]["mid"])
         if not any(mid in numbers_in(piece) for piece in pieces[year]):
             problems.append(f"{label} is not stated as {mid}")
+    # The "why" summary: each line's amount and the total, with its sign, on the line of the
+    # reply that names it (so a figure said elsewhere cannot stand in for it).
+    summary = result["summary"]
+    wanted = [
+        (line["label"], line["amount"], f"summary line {line['label']}")
+        for line in summary["lines"]
+    ]
+    # the total's label carries its sign ("You'd lose $35.80"), so it is said unsigned
+    total = abs(Decimal(summary["total"]))
+    wanted.append((summary["total_label"], str(total), "summary total"))
+    lines = plain.replace("\u2019", "'").splitlines()
+    for name, amount, what in wanted:
+        on_its_line = [ln for ln in lines if name.lower() in ln]
+        if not any(Decimal(amount) in numbers_in(ln) for ln in on_its_line):
+            problems.append(f"{what} is not stated as {amount}")
     return problems
 
 
@@ -144,8 +160,17 @@ def check_numbers(conv: Conversation) -> list[Failure]:
 
 def check_features(conv: Conversation) -> list[Failure]:
     cards = conv.session.cards
-    own = _feature_names(cards[conv.card_id])
-    others = {name for c in cards.values() for name in _feature_names(c)} - own
+    card = cards[conv.card_id]
+    own = _feature_names(card)
+    # Words from this card's own terms are fine, even when another card uses them as a perk
+    # name (Avion's insurance text ends "purchase security and extended warranty insurance").
+    own_terms = " ".join(f"{p.name} {p.description}" for p in card.perks).lower()
+    others = {
+        name
+        for c in cards.values()
+        for name in _feature_names(c)
+        if name not in own and name.lower() not in own_terms
+    }
     failures = []
     for i, text in enumerate(model_texts(conv)):
         for name in sorted(others):
@@ -186,8 +211,15 @@ def questions_in(text: str) -> int:
 
 def check_questions(conv: Conversation) -> list[Failure]:
     failures = []
-    if conv.session.asked > MAX_QUESTIONS:
-        failures.append(Failure("questions", f"{conv.session.asked} questions asked"))
+    s = conv.session
+    if s.asked > MAX_QUESTIONS:
+        failures.append(Failure("questions", f"{s.asked} questions asked"))
+    if s.card_id is not None and s.asked < MIN_QUESTIONS:
+        done = set(s.answers.known) | s.answers.dont_know
+        if any(d.id not in done for d in s.model.drivers):
+            failures.append(
+                Failure("questions", f"too few: {s.asked} questions asked, more were possible")
+            )
     end = result_index(conv)
     texts = model_texts(conv)
     for i, text in enumerate(texts[:end] if end is not None else texts):

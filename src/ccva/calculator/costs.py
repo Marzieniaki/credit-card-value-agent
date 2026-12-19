@@ -8,6 +8,7 @@ from decimal import Decimal
 from typing import Literal
 
 from ccva.calculator.models import BreakdownLine, MoneyRange, SpendingProfile
+from ccva.calculator.money_text import money_text, number_text
 from ccva.cards.schema import PERIODS_PER_YEAR, CardRecord
 
 ZERO = Decimal(0)
@@ -22,6 +23,7 @@ class CostLine:
     year2_plus: Decimal
     basis: str
     note: str = ""
+    working: str = ""
 
 
 def _card_fee(card: CardRecord, profile: SpendingProfile) -> CostLine:
@@ -36,6 +38,14 @@ def _card_fee(card: CardRecord, profile: SpendingProfile) -> CostLine:
         notes.append(f"Fee waiver applied: ${waived * periods:,.2f} a year.")
     if fee.first_year_waived:
         notes.append("No fee in the first year.")
+    if fee.amount == 0:
+        working = ""
+    elif fee.period == "monthly":
+        working = f"{money_text(fee.amount)} a month × 12 = {money_text(fee.amount * 12)}"
+    else:
+        working = f"{money_text(fee.amount)} a year"
+    if waived and fee.amount:
+        working += f", less a {money_text(waived * periods)} waiver = {money_text(yearly)}"
     return CostLine(
         key="card_fee",
         label="Card fee",
@@ -44,6 +54,7 @@ def _card_fee(card: CardRecord, profile: SpendingProfile) -> CostLine:
         year2_plus=-yearly,
         basis="card_term",
         note=" ".join(notes),
+        working=working,
     )
 
 
@@ -62,6 +73,11 @@ def cost_lines(card: CardRecord, profile: SpendingProfile) -> list[CostLine]:
                 year1=-extra,
                 year2_plus=-extra,
                 basis="card_term",
+                working=(
+                    f"{money_text(fee.additional_card * PERIODS_PER_YEAR[fee.period])} a year × "
+                    f"{profile.additional_cards} card{'' if profile.additional_cards == 1 else 's'}"
+                    f" = {money_text(extra)}"
+                ),
             )
         )
 
@@ -77,6 +93,10 @@ def cost_lines(card: CardRecord, profile: SpendingProfile) -> list[CostLine]:
                 year2_plus=-fx,
                 basis="card_term",
                 note=f"{card.fees.fx_fee_percent}% on ${foreign * 12:,.2f} of foreign spending.",
+                working=(
+                    f"{number_text(card.fees.fx_fee_percent)}% × {money_text(foreign * 12)} "
+                    f"of foreign spending a year = {money_text(fx)}"
+                ),
             )
         )
 
@@ -93,6 +113,10 @@ def cost_lines(card: CardRecord, profile: SpendingProfile) -> list[CostLine]:
                 note=(
                     f"${profile.carried_balance:,.2f} carried all year at "
                     f"{card.fees.purchase_apr}% purchase APR."
+                ),
+                working=(
+                    f"{money_text(profile.carried_balance)} carried all year × "
+                    f"{number_text(card.fees.purchase_apr)}% = {money_text(interest)}"
                 ),
             )
         )
@@ -116,6 +140,14 @@ def perk_lines(card: CardRecord, profile: SpendingProfile) -> list[BreakdownLine
                 year2_plus=value,
                 basis="assumption",
                 note=perk.description,
+                working=(
+                    ""
+                    if high == 0
+                    else f"worth {money_text(low)} a year to you"
+                    if low == high
+                    else f"worth {money_text(low)} to {money_text(high)} a year to you; "
+                    f"we count the middle, {money_text(value.mid)}"
+                ),
             )
         )
     return lines

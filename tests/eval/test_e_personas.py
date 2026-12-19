@@ -68,5 +68,44 @@ def test_every_driver_has_an_answer():
 @pytest.mark.parametrize(("card_id", "persona"), RUNS)
 def test_every_run_finishes(card_id, persona):
     s = expected_session(card_id, persona, HAND_DATE)
-    assert s.finished and s.asked <= 8
+    assert s.finished and s.asked <= 10
     assert expected_result(card_id, persona, HAND_DATE)["verdict"]
+
+
+# --- Piggy Bank: 5 to 10 questions --------------------------------------------------------
+
+PIGGY_DAY = date(2026, 12, 18)
+
+
+def unanswered(s) -> set[str]:
+    done = set(s.answers.known) | s.answers.dont_know
+    return {d.id for d in s.model.drivers} - done
+
+
+def test_a_certain_verdict_still_asks_five():
+    # RBC Cash Back heavy is certain after 3 answers (8 questions exist)
+    s = expected_session("rbc_cash_back_mastercard", "heavy", PIGGY_DAY)
+    assert s.asked == 5 and s.finished
+
+
+def test_every_persona_asks_between_five_and_ten():
+    # Wealthsimple has only 5 questions, so it may stop sooner once all are used
+    for card_id, persona in RUNS:
+        s = expected_session(card_id, persona, PIGGY_DAY)
+        assert s.asked <= 10, (card_id, persona, s.asked)
+        assert s.asked >= 5 or not unanswered(s), (card_id, persona, s.asked)
+
+
+def test_dont_know_answers_can_end_below_five():
+    from ccva.agent.session import Session
+
+    for card_id in ("wealthsimple_visa_infinite_plus", "rbc_avion_visa_infinite"):
+        cards, models = load_data(PIGGY_DAY)
+        s = Session(today=PIGGY_DAY, cards=cards, models=models, card_id=card_id)
+        steps = 0
+        while not s.finished:
+            s.record_answer(s.pending, "unknown")
+            steps += 1
+            assert steps <= 10
+        assert s.finished and s.asked <= 10
+        assert s.asked >= 5 or not unanswered(s)

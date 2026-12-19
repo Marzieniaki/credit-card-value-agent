@@ -80,6 +80,7 @@ class BreakdownLine(_Frozen):
     year2_plus: MoneyRange
     basis: Literal["card_term", "user_given", "assumption"]
     note: str = ""
+    working: str = ""  # the year 2+ sum in words, e.g. "$500 a month × 12 × 2% = $120"
 
 
 class BreakEven(_Frozen):

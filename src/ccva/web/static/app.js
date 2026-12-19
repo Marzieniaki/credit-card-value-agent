@@ -1,4 +1,4 @@
-// Credit Card Value Agent: the page.
+// Piggy Bank: the page.
 // Safety rule: text from the server (the person's or Claude's) is only ever placed with
 // textContent / createElement, never parsed as HTML. The page does no arithmetic on money.
 "use strict";
@@ -172,13 +172,14 @@ async function startCheck(event) {
   show($("chat-section"), true);
   show($("start-over"), true);
   $("message").focus();
+  addBubble("agent").append(el("p", {}, body.intro));
   await sendMessage(body.opening);
 }
 
 // --- 2. chat --------------------------------------------------------------------------------
 
 function addBubble(who, textValue) {
-  const bubble = el("div", { class: `bubble ${who}` }, el("span", { class: "who" }, who === "user" ? "You" : "Agent"));
+  const bubble = el("div", { class: `bubble ${who}` }, el("span", { class: "who" }, who === "user" ? "You" : "Piggy Bank"));
   const body = el("div");
   if (who === "user") body.append(el("p", {}, textValue));
   bubble.append(body);
@@ -189,7 +190,7 @@ function addBubble(who, textValue) {
 function setBusy(busy) {
   state.busy = busy;
   $("send-button").disabled = busy;
-  $("message").placeholder = busy ? "The agent is replying…" : "Type your answer…";
+  $("message").placeholder = busy ? "Piggy Bank is replying…" : "Type your answer…";
 }
 
 function showChatError(message) {
@@ -359,8 +360,10 @@ function buildTable(breakdown) {
   for (const line of breakdown.lines) {
     const basis = el("td", {}, BASIS[line.basis] || line.basis);
     if (line.note) basis.append(el("span", { class: "basis-note" }, line.note));
+    const label = el("th", { scope: "row" }, line.label);
+    if (line.working) label.append(el("span", { class: "working" }, line.working));
     body.append(el("tr", {},
-      el("th", { scope: "row" }, line.label),
+      label,
       el("td", { class: "amount" }, formatRange(line.year1)),
       el("td", { class: "amount" }, formatRange(line.year2_plus)),
       basis,
@@ -394,6 +397,30 @@ function breakEven(be) {
   );
 }
 
+// The "why" summary: built by the server from the table, shown first. Text only, no maths here.
+function buildSummary(summary) {
+  const card = el("div", { class: "summary-card", role: "group", "aria-labelledby": "summary-heading" });
+  card.append(el("h3", { id: "summary-heading" }, summary.title));
+  const lines = el("ul", { class: "summary-lines" });
+  for (const line of summary.lines) {
+    const tone = line.amount.startsWith("-") ? "cost" : "gain";
+    const item = el("li", {}, el("div", { class: "summary-row" },
+      el("span", {}, line.label),
+      el("span", { class: `amount ${tone}` }, `${line.amount_text} / year`),
+    ));
+    if (line.working) item.append(el("span", { class: "summary-working" }, line.working));
+    lines.append(item);
+  }
+  card.append(lines);
+  card.append(el("p", { class: "summary-total" },
+    el("span", {}, summary.total_label),
+    el("span", {}, `${summary.total_text} / year`),
+  ));
+  const sum = [summary.sum_text ? `${summary.sum_text}.` : "", summary.year1_note].filter(Boolean).join(" ");
+  if (sum) card.append(el("p", { class: "summary-sum" }, sum));
+  return card;
+}
+
 function buildResult(result) {
   const frag = document.createDocumentFragment();
   frag.append(el("h2", { id: "result-heading", tabindex: "-1" }, `3. Your result: ${VERDICTS[result.verdict] || result.verdict}`));
@@ -401,6 +428,7 @@ function buildResult(result) {
   if (result.worst_case_with_balance !== undefined) {
     frag.append(el("p", { class: "warning" }, `If you carry a balance, the worst case is ${formatMoney(result.worst_case_with_balance)} a year.`));
   }
+  if (result.summary) frag.append(buildSummary(result.summary));
   frag.append(el("div", { class: "ranges" },
     rangeLine("Year 1", result.ranges.year1, ""),
     rangeLine("Year 2 and later", result.ranges.year2_plus, " a year"),
