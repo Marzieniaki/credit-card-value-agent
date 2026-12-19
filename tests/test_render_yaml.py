@@ -33,6 +33,9 @@ def test_blueprint_pins_the_release_settings():
     assert re.search(r"key: ANTHROPIC_API_KEY\s+sync: false", text)
     assert re.search(r'key: DAILY_SPEND_LIMIT_USD\s+value: "3"', text)
     assert re.search(r'key: TRUSTED_PROXY_HOPS\s+value: "1"', text)
+    assert re.search(r"key: CARD_REQUESTS_TOKEN\s+sync: false", text)
+    assert re.search(r"key: CARD_REQUESTS_REPO\s+sync: false", text)
+    assert "github_pat" not in text
     assert "sk-ant" not in text
     assert "--workers" not in start_command().replace("--workers 1", "")
 

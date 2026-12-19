@@ -19,3 +19,8 @@ services:
         value: "3" # each wake-up resets the in-memory counter, so keep it low
       - key: TRUSTED_PROXY_HOPS
         value: "1" # Render's proxy appends the visitor's address; checked in DEPLOY.md step 3
+      # Optional card requests (DEPLOY.md "Card requests"). Both are set in Render's dashboard.
+      - key: CARD_REQUESTS_REPO
+        sync: false # the private requests repository, owner/name; kept out of this public repo
+      - key: CARD_REQUESTS_TOKEN
+        sync: false # fine-grained token: that repository only, Issues read and write

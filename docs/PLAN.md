@@ -268,6 +268,10 @@ A value model lists **drivers**. A driver is one unknown about the user that cha
 
 **As built** (design: [the Piggy Bank spec](superpowers/specs/2026-12-18-piggy-bank-design.md)): the agent is named Piggy Bank and shows a fixed intro (page and terminal chat; never sent to Claude). It asks at least 5 and at most 10 questions (`MIN_QUESTIONS` / `MAX_QUESTIONS` in `ccva.questions`): after a certain verdict it keeps asking the next unanswered question until 5, and stops sooner only when none are left. Every breakdown line carries a `working` string from the calculator, and `ccva.agent.summary.build_summary` groups the year 2+ lines into a short "why" summary whose lines always add up to the table total; Claude repeats it exactly. New look (warm paper colours, rounded bubbles, a summary card), with contrast checked by tests. The eval's questions check uses the 5–10 limits, and the figures check requires each summary figure on the reply line that names it. Live run on 2026-12-18: 20 of 20 after one check fix ([report](../eval/reports/2026-12-18-live.md)).
 
+### After Phase 7: card requests
+
+**As built** (design: [the card requests spec](superpowers/specs/2026-12-18-card-requests-design.md)): a "Don't see your card?" form under the card list (a bank from `GET /api/banks`, or "Other" with a typed name, and a card name). `POST /api/card-requests` checks and cleans the text (`ccva.web.requests.clean_text`: no mentions, Markdown or HTML), then files it as an issue in a private GitHub repository through `GitHubIssues` (httpx), or adds a "+1" comment to an open issue with the same title. The visitor's text appears only inside a code block, so GitHub makes no links. No emails: Marzieh reads the Issues tab weekly. Limits: 3 a day per visitor and 50 a day in total, in memory; requests run one at a time so the limits hold for parallel requests. Not configured, or GitHub failing, gives a 503 and uses up nothing; the log line has only the error type and status. Tests use a fake GitHub behind `httpx.MockTransport`.
+
 ## Phase 8: Release
 
 **Deliverable:** a public demo and a portfolio write-up.

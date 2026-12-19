@@ -64,6 +64,23 @@ The app finds the visitor's address in the `X-Forwarded-For` header, which lists
   With no key set, the page says the demo is not available. If you only delete the key, visitors see "Something went wrong on our side" instead. Then make a new key (step 1) when you're ready.
 - **Take the demo offline:** in Render, **Suspend** the service. **Resume** brings it back.
 
+## Card requests (optional)
+
+The "Don't see your card?" form turns each request into an issue in a **private** GitHub repository that only Marzieh can see. A repeat request for a card that already has an open issue adds a "+1" comment instead. Without the two settings below, the form says requests aren't available, and everything else works as usual.
+
+- [ ] **1. Create the private repository.** On GitHub, create a new **private** repository (for example `piggy-bank-requests`). In its **Issues → Labels**, add a label named exactly `card-request`.
+- [ ] **2. Create the key.** In GitHub, open **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**:
+  - **Repository access:** *Only select repositories*, and pick the requests repository only.
+  - **Permissions:** *Issues: Read and write*. Nothing else.
+  - **Expiration:** pick a date, and add a calendar reminder a week before it to make a new token.
+
+  Copy the token once; GitHub doesn't show it again. Don't paste it anywhere except Render.
+- [ ] **3. Add both settings in Render.** Open the service's **Environment** page and add `CARD_REQUESTS_TOKEN` (the token) and `CARD_REQUESTS_REPO` (for example `Marzieniaki/piggy-bank-requests`), then save. Render restarts the app.
+- [ ] **4. Check it.** On the live site, open **Don't see your card?**, send one request, and see the thanks message. The issue should appear in the private repository's **Issues** tab. Then close that test issue.
+- [ ] **5. Add a weekly reminder** to read the Issues tab. Requests are posted with Marzieh's own key, and GitHub doesn't email people about their own activity, so no emails come.
+
+To switch requests off at once (for example if spam shows up), delete `CARD_REQUESTS_TOKEN` in Render. To get emails later, turn on **Include your own updates** in GitHub's notification settings; no code change is needed.
+
 ## Ongoing
 
 - [ ] **Weekly:** look at the demo workspace's usage in the Console.
