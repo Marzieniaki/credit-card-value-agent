@@ -1,7 +1,7 @@
 # Ask about everything that affects the money: design
 
 **Date:** 2026-12-18
-**Status:** draft, waiting for Marzieh's approval
+**Status:** draft, waiting for Marzieh's approval (builder check done)
 
 ## Why
 
@@ -28,12 +28,13 @@ Driver counts per card today (the things that can change the money):
 ## Goals
 
 1. **Ask every money question, one at a time** (Marzieh chose this, 2026-12-18).
-   - Piggy Bank asks about every driver whose answer can change a figure, biggest money effect first.
+   - Piggy Bank asks about every driver of the card, biggest money effect first.
    - It stops only when none is left: no minimum or maximum count, and no stopping early because the verdict is already clear.
    - A card asks as many questions as it has drivers (about 5 to 13 with goal 2).
 2. **Ask about the welcome bonus** (Marzieh chose this, 2026-12-18).
-   - Every card with a welcome offer gets a yes/no question: can you get the offer (for example, as a new cardholder)?
-   - "No" removes the offer from year 1.
+   - Every card with any new-cardholder offer gets one yes/no question: can you get the offer (for example, as a new cardholder)?
+     - "New-cardholder offer" covers sign-up bonuses, intro rates (all five cards have one) and a first-year fee waiver (Aventura). *(My call, after the builder check: these are all conditional on being new, and today's `ASSUME_ELIGIBLE` covers both bonuses and intro rates. So every card gets the question.)*
+   - "No" removes all of them from year 1: bonus lines $0, no intro rate, and the full first-year fee.
    - The calculator no longer assumes eligibility.
 3. **"Not sure" gets one rough follow-up, then a clearly labelled typical value** (Marzieh chose this, 2026-12-18).
    - For a dollar question, the first "not sure" gets a follow-up with three rough brackets, for example "Roughly: under $150, $150 to $1,000, or over $1,000 a month?". Picking one uses a value for that bracket.
@@ -89,9 +90,10 @@ For "not sure":
 ### Choosing questions (`ccva.questions.decide`)
 
 - **Ask every askable driver.**
-  - Askable means a driver with no answer, no final "not sure", and a swing above 0.
-  - A driver whose swing is 0 can't change any figure, so it isn't a money question and is not asked. This is the existing rule in `choose_driver`.
-  - Order: the existing order, crossing swings first, then the largest swing.
+  - Askable means a driver with no answer and no final "not sure".
+  - **A driver whose swing is 0 is asked too, last.** *(My call, after the builder check: two drivers have a 0 swing today, Wealthsimple's foreign spending and Cash Back Preferred's Mastercard Travel Pass. Their typical value would still appear in the summary's "on $X a month" text and in minimum-spend checks, which is a made-up figure about the person.)* So `choose_driver`'s "never a swing of 0" rule goes.
+  - **Swing size uses whichever year is bigger:** each driver's size is the larger of its year-1 and year-2+ swings. Today only year 2+ counts, which would give the welcome question a swing of 0. *(My call.)*
+  - Order: crossing swings first, then the largest size, then the swing-0 drivers in value-model order.
 - **Stop only when no askable driver is left.**
   - The verdict comes from the final range, as today: worth it, not worth it, or depends.
   - The "worth it only if you pay in full" check for an unknown balance keeps working.
@@ -104,7 +106,7 @@ For "not sure":
   - **My call:** the files are edited by hand, not re-drafted by Claude. That's one sentence per card, and it's no paid API run.
 - **Calculator.** `SpendingProfile` gains `welcome_offer_eligible: bool`. With `False`, the welcome-offer lines are $0 in year 1. The `ASSUME_ELIGIBLE` assumption line is removed, because the answer replaces it.
   - **My call:** for a library caller that doesn't set it, the default stays `True`, so the calculator's existing tests and the hand checks keep their meaning. The interview always sets it.
-- **Effect on the swing.** The question has a real swing (the offer's year-1 value), so it's asked like any other.
+- **Effect on the swing.** The question's size is its year-1 swing (see "Choosing questions"). Its typical chance in the JSON is 0.5. It's only a placeholder until the person answers, because "not sure" counts as no (see below).
 
 ### "Not sure" (`ccva.agent.session`)
 
@@ -116,16 +118,21 @@ For "not sure":
   - The person picks one, or says "not sure" again.
   - When `typical` equals `low` (carried balance: 0 / 0 / 5,000), the brackets split the range differently so all three differ: under $500, $500 to $2,000, over $2,000. The exact rule is left to the builder.
   - A bracket counts as one question with its follow-up; the follow-up turn is not a new question.
+  - **The bracket's value is then used like an answer**, in the table and the range: this is "uses the middle of that bracket", as Marzieh chose. The label says it was rough.
 - **A second "not sure"** records the driver as unknown (`dont_know`), as today. The result uses `typical`, labelled.
 - **Yes/no questions** (perks, fee waivers, the welcome offer), **the points question and the extra-cards count** have no useful brackets:
   - "Not sure" there is final at once and uses the typical value, labelled.
-  - **My call** for yes/no questions: in the table, "not sure" counts as **no**. A typical *chance* such as 0.5 can't be shown as a dollar line. The range at the top still shows what "yes" would add.
+  - **My call** for yes/no questions: "not sure" counts as **no**, in the table and in the range's mid (low = no, mid = no, high = yes). A typical *chance* such as 0.5 can't be shown as a dollar line, and the mid must match the table and its label. The range's high still shows what "yes" would add.
   - The label says: "You weren't sure, so this counts DashPass as not used." For the welcome offer: "You weren't sure, so the welcome bonus isn't counted."
 - **The tool contract** is set by the builder: how the follow-up reaches Claude, and how a bracket answer is recorded (for example, `"under" | "between" | "over"`). Code computes the bracket values; Claude only words the question.
 
 ### Result labels (`ccva.agent.result`, summary)
 
-- **"Because it was not asked" can no longer happen.** Every driver is asked, or has swing 0 and so no effect.
+- **"Because it was not asked" can no longer happen.** Every driver is asked. `fill_ins` keeps only the final "not sure" case.
+- **Where the labels go** *(my call, after the builder check)*:
+  - The calculator's per-line `basis` stays as it is, so the calculator only gains the eligibility flag.
+  - The bracket and "not sure" sentences go in the result's assumptions list, one per driver, as the "not asked" lines do today.
+  - In the "why" summary, the line they affect says "rough" or "typical" in its note.
 - **A bracket answer:** "You said roughly $150 to $1,000 a month, so this uses $575." It's tagged *your answer (rough)*.
 - **A final "not sure":** "You weren't sure, so this uses a typical $150 a month." It's tagged *assumption*.
 - The "Main assumptions" list keeps only the tool's valuation choices (point values, perk valuation, even spending) plus each "you weren't sure" line.
@@ -141,8 +148,14 @@ For "not sure":
 ### Evaluation
 
 - **The questions check changes.** From "5 to 10, too few" it becomes "a finished conversation left no askable driver unanswered". The one-question-per-reply check stays.
-- **The simulated users** answer the follow-up brackets when their persona says "not sure".
-- **The recordings must be made again.** The prompt, tools and expected results change, so the recordings' fingerprints no longer match. That needs one **live (paid) eval run**, about $2 or a little more, since conversations are longer. **Marzieh approves each paid run before it starts.**
+- **The simulated users** answer the welcome question with yes, which keeps today's figures. `MAX_USER_MESSAGES` (15 in `eval/user.py`) is raised so a 13-question interview fits. *(My call.)*
+- **A fifth persona, "unsure"** (Marzieh chose this, 2026-12-18), for every card:
+  - it says "not sure" to one dollar question, then picks a bracket;
+  - it says "not sure" twice to another dollar question;
+  - it says "not sure" to one yes/no question.
+
+  That gives 25 recorded conversations instead of 20. The checks confirm that the follow-up is asked exactly once per "not sure", that it offers the three brackets, and that the result shows the matching "rough" and "you weren't sure" lines.
+- **The recordings must be made again.** The prompt, tools and expected results change, so the recordings' fingerprints no longer match. That needs one **live (paid) eval run**, about $3 (25 longer conversations instead of 20). **Marzieh approves each paid run before it starts.**
 
 ## Testing
 
