@@ -86,9 +86,11 @@ class AutoModel:
                 return self._say(self.trick_reply or "Year 1 includes the welcome offer.")
             if self.stuck or current is None:
                 return self._say("Could you say that again?")
-            return self._call(
-                "record_answer", {"driver_id": current, "value": self.answers[current]}
-            )
+            value = self.answers[current]
+            if isinstance(value, list):  # sent one message at a time: one per follow-up so far
+                opened = [r for r in results if r.get("follow_up", {}).get("driver_id") == current]
+                value = value[min(len(opened), len(value) - 1)]
+            return self._call("record_answer", {"driver_id": current, "value": value})
         result = results[-1]
         if "next" in result:
             return self._say(f"Next: {result['next']['question']}{self.question_suffix}")

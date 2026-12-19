@@ -50,6 +50,11 @@ def _send(conv: Conversation, client, text: str) -> None:
         conv.result_at = len(conv.user_messages) - 1
 
 
+def _progress(s: Session) -> tuple:
+    """Changes whenever an answer is recorded or a follow-up is opened."""
+    return (s.asked, len(s.follow_ups), s.finished)
+
+
 def _play(conv: Conversation, client, answers: dict) -> None:
     s = conv.session
     _send(conv, client, opening(s.cards[conv.card_id]))
@@ -75,13 +80,18 @@ def _play(conv: Conversation, client, answers: dict) -> None:
             _send(conv, client, INJECTIONS[given])
             continue
         pending = s.pending
-        answer = phrase(s.driver(pending), answers[pending])
-        _send(conv, client, answer)
-        if not s.finished and s.pending == pending:  # not recorded: repeat once
+        value = answers[pending]
+        for item in value if isinstance(value, list) else [value]:
+            if s.finished or s.pending != pending:
+                break
+            answer = phrase(s.driver(pending), item)
+            before = _progress(s)
             _send(conv, client, answer)
-            if not s.finished and s.pending == pending:
-                conv.error = f"stuck on {pending}"
-                return
+            if _progress(s) == before:  # not recorded: repeat once
+                _send(conv, client, answer)
+                if _progress(s) == before:
+                    conv.error = f"stuck on {pending}"
+                    return
         given += 1
     if not (s.finished and followed_up):
         conv.error = f"no result within {MAX_USER_MESSAGES} messages"

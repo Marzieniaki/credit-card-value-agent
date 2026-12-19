@@ -31,7 +31,14 @@ def expected_session(
     s = Session(today=today, cards=cards, models=models, card_id=card_id)
     answers = answers_for(cards[card_id], models[card_id], persona) | (overrides or {})
     while not s.finished:
-        s.record_answer(s.pending, answers[s.pending])
+        pending = s.pending
+        value = answers[pending]
+        for item in value if isinstance(value, list) else [value]:
+            if s.finished or s.pending != pending:
+                break
+            s.record_answer(pending, item)
+        if not s.finished and s.pending == pending:
+            raise ValueError(f"{persona}: the answers for {pending} did not finish it")
     return s
 
 

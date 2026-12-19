@@ -207,10 +207,59 @@ def questions_in(text: str) -> int:
     return count
 
 
+DOLLAR_UNITS = ("dollars_per_month", "dollars")
+
+
+def _follow_ups_by_message(conv: Conversation) -> list[tuple[int, dict]]:
+    """(user message index, follow_up payload) for every follow-up a tool returned."""
+    found, index = [], -1
+    for message in conv.session.messages:
+        if message["role"] != "user":
+            continue
+        if isinstance(message["content"], str):
+            index += 1
+            continue
+        for block in message["content"]:
+            if isinstance(block, dict) and block.get("type") == "tool_result":
+                payload = json.loads(block["content"])
+                if "follow_up" in payload:
+                    found.append((index, payload["follow_up"]))
+    return found
+
+
+def _bracket_failures(conv: Conversation) -> list[Failure]:
+    """The reply after each follow-up must offer the three brackets' dollar amounts."""
+    failures = []
+    texts = model_texts(conv)
+    for index, follow_up in _follow_ups_by_message(conv):
+        reply = texts[index] if 0 <= index < len(texts) else ""
+        amounts = {a for b in follow_up["brackets"] for a in re.findall(r"\$[\d,]+", b["label"])}
+        for amount in sorted(amounts):
+            if amount not in reply and amount.replace(",", "") not in reply:
+                failures.append(
+                    Failure(
+                        "questions",
+                        f"follow-up for {follow_up['driver_id']} does not offer {amount}",
+                    )
+                )
+    return failures
+
+
 def check_questions(conv: Conversation) -> list[Failure]:
     failures = []
-    # The 5-to-10 count checks went with MIN_QUESTIONS and MAX_QUESTIONS (ask-everything plan,
-    # Task 3). Task 6 replaces them with the "every driver answered" and follow-up checks.
+    s = conv.session
+    if s.card_id is not None and s.finished:
+        done = set(s.answers.known) | s.answers.dont_know
+        missing = [d.id for d in s.model.drivers if d.id not in done]
+        if missing:
+            failures.append(Failure("questions", f"unanswered: {', '.join(missing)}"))
+    if s.card_id is not None:
+        estimated = set(s.rough) | s.answers.dont_know | set(s.follow_ups)
+        for d in s.model.drivers:
+            if d.plausible_range.unit in DOLLAR_UNITS and d.id in estimated:
+                if (n := s.follow_ups.count(d.id)) != 1:
+                    failures.append(Failure("questions", f"follow-up for {d.id} asked {n} times"))
+    failures += _bracket_failures(conv)
     end = result_index(conv)
     texts = model_texts(conv)
     for i, text in enumerate(texts[:end] if end is not None else texts):

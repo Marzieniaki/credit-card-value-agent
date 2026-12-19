@@ -12,8 +12,8 @@ from ccva.eval.personas import PERSONAS, RUNS, answers_for
 HAND_DATE = date(2026, 12, 11)
 
 
-def test_twenty_runs():
-    assert len(RUNS) == 20
+def test_twenty_five_runs():
+    assert len(RUNS) == 25
     assert {p for _, p in RUNS} == set(PERSONAS)
     assert RUNS == sorted(RUNS)
 
@@ -115,3 +115,43 @@ def test_dont_know_answers_ask_every_driver():
             assert steps <= 2 * len(s.model.drivers)
         assert s.finished and s.asked == len(s.model.drivers)
         assert not unanswered(s)
+
+
+# --- the unsure persona -------------------------------------------------------------------
+
+DOLLARS = ("dollars_per_month", "dollars")
+YES_NO = ("perk_use", "fee_waiver", "welcome_offer")
+
+
+def test_unsure_persona_script():
+    cards, models = load_data(HAND_DATE)
+    m = models[AVION]
+    a = answers_for(cards[AVION], m, "unsure")
+    heavy = answers_for(cards[AVION], m, "heavy")
+    dollar_ids = [d.id for d in m.drivers if d.plausible_range.unit in DOLLARS]
+    yes_no_ids = [d.id for d in m.drivers if d.kind in YES_NO]
+    assert a[dollar_ids[0]] == ["unknown", "between"]
+    assert a[dollar_ids[1]] == ["unknown", "unknown"]
+    assert a[yes_no_ids[0]] == "unknown"
+    scripted = {dollar_ids[0], dollar_ids[1], yes_no_ids[0]}
+    assert all(a[i] == heavy[i] for i in a if i not in scripted)
+
+
+def test_unsure_persona_fits_message_limits():
+    from ccva.eval.user import MAX_USER_MESSAGES
+
+    cards, models = load_data(HAND_DATE)
+    for card_id, card in cards.items():
+        a = answers_for(card, models[card_id], "unsure")
+        answers = sum(len(v) if isinstance(v, list) else 1 for v in a.values())
+        total = 1 + answers + 2  # the opening, every answer, 2 side messages
+        assert total <= MAX_USER_MESSAGES and total <= 40, (card_id, total)
+
+
+def test_expected_session_unsure():
+    cards, _ = load_data(HAND_DATE)
+    for card_id in cards:
+        s = expected_session(card_id, "unsure", HAND_DATE)
+        assert s.finished, card_id
+        assert len(s.follow_ups) == 2 and len(s.rough) == 1, card_id
+        assert len(s.answers.dont_know) == 2, card_id

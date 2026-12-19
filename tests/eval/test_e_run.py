@@ -66,3 +66,12 @@ def test_every_run_completes_with_a_well_behaved_model(card_id, persona):
     conv = run_conversation(card_id, persona, AutoModel(card_id, persona), TODAY)
     assert conv.error is None, conv.error
     assert build_result(conv.session) == expected_result(card_id, persona, TODAY)
+
+
+def test_unsure_run_sends_each_scripted_answer():
+    c = run_conversation(AVION, "unsure", AutoModel(AVION, "unsure"), TODAY)
+    assert c.error is None and c.session.finished
+    assert "I'm not sure." in c.user_messages
+    assert "Somewhere in the middle range." in c.user_messages
+    # asked biggest money effect first, so not in the value model's order
+    assert sorted(c.session.follow_ups) == ["spend:everything_else", "spend:travel"]
