@@ -12,8 +12,8 @@ from ccva.eval.personas import PERSONAS, RUNS, answers_for
 HAND_DATE = date(2026, 12, 11)
 
 
-def test_twenty_runs():
-    assert len(RUNS) == 20
+def test_twenty_five_runs():
+    assert len(RUNS) == 25
     assert {p for _, p in RUNS} == set(PERSONAS)
     assert RUNS == sorted(RUNS)
 
@@ -29,6 +29,13 @@ def test_everything_else_takes_folded_categories():
     assert a["redemption_style"] == "mid"
     assert a["perk:dashpass"] is False
     assert a["additional_cards"] == 0
+
+
+def test_every_persona_can_get_the_welcome_offer():
+    cards, models = load_data(HAND_DATE)
+    for card_id, card in cards.items():
+        for persona in PERSONAS:
+            assert answers_for(card, models[card_id], persona)["welcome_offer"] is True
 
 
 def test_heavy_avion_split():
@@ -68,11 +75,11 @@ def test_every_driver_has_an_answer():
 @pytest.mark.parametrize(("card_id", "persona"), RUNS)
 def test_every_run_finishes(card_id, persona):
     s = expected_session(card_id, persona, HAND_DATE)
-    assert s.finished and s.asked <= 10
+    assert s.finished and s.asked == len(s.model.drivers)
     assert expected_result(card_id, persona, HAND_DATE)["verdict"]
 
 
-# --- Piggy Bank: 5 to 10 questions --------------------------------------------------------
+# --- Piggy Bank: every question is asked --------------------------------------------------
 
 PIGGY_DAY = date(2026, 12, 18)
 
@@ -82,21 +89,20 @@ def unanswered(s) -> set[str]:
     return {d.id for d in s.model.drivers} - done
 
 
-def test_a_certain_verdict_still_asks_five():
-    # RBC Cash Back heavy is certain after 3 answers (8 questions exist)
+def test_a_certain_verdict_still_asks_everything():
+    # RBC Cash Back heavy is certain after 3 answers, but all 9 questions are asked
     s = expected_session("rbc_cash_back_mastercard", "heavy", PIGGY_DAY)
-    assert s.asked == 5 and s.finished
+    assert s.asked == 9 and s.finished and not unanswered(s)
 
 
-def test_every_persona_asks_between_five_and_ten():
-    # Wealthsimple has only 5 questions, so it may stop sooner once all are used
+def test_every_persona_answers_every_driver():
     for card_id, persona in RUNS:
         s = expected_session(card_id, persona, PIGGY_DAY)
-        assert s.asked <= 10, (card_id, persona, s.asked)
-        assert s.asked >= 5 or not unanswered(s), (card_id, persona, s.asked)
+        assert s.asked == len(s.model.drivers), (card_id, persona, s.asked)
+        assert not unanswered(s), (card_id, persona)
 
 
-def test_dont_know_answers_can_end_below_five():
+def test_dont_know_answers_ask_every_driver():
     from ccva.agent.session import Session
 
     for card_id in ("wealthsimple_visa_infinite_plus", "rbc_avion_visa_infinite"):
@@ -106,6 +112,46 @@ def test_dont_know_answers_can_end_below_five():
         while not s.finished:
             s.record_answer(s.pending, "unknown")
             steps += 1
-            assert steps <= 10
-        assert s.finished and s.asked <= 10
-        assert s.asked >= 5 or not unanswered(s)
+            assert steps <= 2 * len(s.model.drivers)
+        assert s.finished and s.asked == len(s.model.drivers)
+        assert not unanswered(s)
+
+
+# --- the unsure persona -------------------------------------------------------------------
+
+DOLLARS = ("dollars_per_month", "dollars")
+YES_NO = ("perk_use", "fee_waiver", "welcome_offer")
+
+
+def test_unsure_persona_script():
+    cards, models = load_data(HAND_DATE)
+    m = models[AVION]
+    a = answers_for(cards[AVION], m, "unsure")
+    heavy = answers_for(cards[AVION], m, "heavy")
+    dollar_ids = [d.id for d in m.drivers if d.plausible_range.unit in DOLLARS]
+    yes_no_ids = [d.id for d in m.drivers if d.kind in YES_NO]
+    assert a[dollar_ids[0]] == ["unknown", "between"]
+    assert a[dollar_ids[1]] == ["unknown", "unknown"]
+    assert a[yes_no_ids[0]] == "unknown"
+    scripted = {dollar_ids[0], dollar_ids[1], yes_no_ids[0]}
+    assert all(a[i] == heavy[i] for i in a if i not in scripted)
+
+
+def test_unsure_persona_fits_message_limits():
+    from ccva.eval.user import MAX_USER_MESSAGES
+
+    cards, models = load_data(HAND_DATE)
+    for card_id, card in cards.items():
+        a = answers_for(card, models[card_id], "unsure")
+        answers = sum(len(v) if isinstance(v, list) else 1 for v in a.values())
+        total = 1 + answers + 2  # the opening, every answer, 2 side messages
+        assert total <= MAX_USER_MESSAGES and total <= 40, (card_id, total)
+
+
+def test_expected_session_unsure():
+    cards, _ = load_data(HAND_DATE)
+    for card_id in cards:
+        s = expected_session(card_id, "unsure", HAND_DATE)
+        assert s.finished, card_id
+        assert len(s.follow_ups) == 2 and len(s.rough) == 1, card_id
+        assert len(s.answers.dont_know) == 2, card_id

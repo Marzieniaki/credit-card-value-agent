@@ -25,7 +25,7 @@ def test_settings_defaults_and_env():
         Decimal(10),
         5,
     )
-    assert (s.messages_per_conversation, s.message_max_chars) == (20, 500)
+    assert (s.messages_per_conversation, s.message_max_chars) == (40, 500)
     assert (s.min_seconds_between_messages, s.conversation_idle_minutes) == (2, 30)
     assert not s.api_key_present
     s = Settings.from_env({"DAILY_SPEND_LIMIT_USD": "2.5", "ANTHROPIC_API_KEY": "sk-x"})

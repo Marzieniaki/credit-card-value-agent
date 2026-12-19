@@ -42,6 +42,7 @@ class SpendingProfile(_Frozen):
     fee_waivers_met: frozenset[str] = frozenset()
     additional_cards: Annotated[int, Field(ge=0)] = 0
     redemption_style: Level | None = None
+    welcome_offer_eligible: bool = True
 
     def spend(self, category: Category) -> Decimal:
         """Monthly spend in one category; 0 if not given."""

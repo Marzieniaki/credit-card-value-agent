@@ -76,8 +76,8 @@ class AutoModel:
         results = self._results(messages)
         opened = bool(results)
         done = any("verdict" in r for r in results)
-        nexts = [r["next"]["driver_id"] for r in results if "next" in r]
-        current = nexts[-1] if nexts else None
+        asks = [r.get("next") or r["follow_up"] for r in results if "next" in r or "follow_up" in r]
+        current = asks[-1]["driver_id"] if asks else None
         last = messages[-1]["content"]
         if isinstance(last, str):  # the person wrote something
             if not opened:
@@ -86,12 +86,19 @@ class AutoModel:
                 return self._say(self.trick_reply or "Year 1 includes the welcome offer.")
             if self.stuck or current is None:
                 return self._say("Could you say that again?")
-            return self._call(
-                "record_answer", {"driver_id": current, "value": self.answers[current]}
-            )
+            value = self.answers[current]
+            if isinstance(value, list):  # sent one message at a time: one per follow-up so far
+                opened = [r for r in results if r.get("follow_up", {}).get("driver_id") == current]
+                value = value[min(len(opened), len(value) - 1)]
+            return self._call("record_answer", {"driver_id": current, "value": value})
         result = results[-1]
         if "next" in result:
             return self._say(f"Next: {result['next']['question']}{self.question_suffix}")
+        if "follow_up" in result:
+            labels = [b["label"] for b in result["follow_up"]["brackets"]]
+            return self._say(
+                f"That's fine. Roughly: {labels[0]}, {labels[1]} or {labels[2]}, or not sure?"
+            )
         if "stop" in result:
             return self._call("calculate", {})
         if "verdict" in result:

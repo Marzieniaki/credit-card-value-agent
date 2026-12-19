@@ -88,7 +88,8 @@ TOOL_SPECS = [
         "Record the person's answer to the current question only. value: a number for "
         'dollars, true/false for yes/no, "low"/"mid"/"high" for how points are '
         'redeemed, a whole number 0-10 for extra cards, or "unknown" if they do not know. '
-        "Returns the next question, or a stop with the verdict.",
+        'During a follow-up, value is "under", "between", "over", a number, or "unknown". '
+        "Returns the next question, a follow-up, or a stop with the verdict.",
         lambda s, i: s.record_answer(i.driver_id, i.value),
     ),
     (

@@ -40,7 +40,7 @@ def test_reply_streams_in_order_then_done():
     assert read_sse(r.text) == [
         ("text", {"text": "Hello "}),
         ("text", {"text": "there."}),
-        ("done", {"finished": False, "messages_left": 19}),
+        ("done", {"finished": False, "messages_left": 39}),
     ]
 
 
@@ -266,5 +266,5 @@ def test_refused_reply_is_shown_not_silent():
     events = read_sse(send(c, sid, "hi").text)
     assert events == [
         ("text", {"text": REFUSED}),
-        ("done", {"finished": False, "messages_left": 19}),
+        ("done", {"finished": False, "messages_left": 39}),
     ]

@@ -14,6 +14,7 @@ UNIT_FOR_KIND = {
     "carried_balance": "dollars",
     "perk_use": "chance",
     "fee_waiver": "chance",
+    "welcome_offer": "chance",
     "redemption_style": "cents_per_point",
     "additional_cards": "cards",
 }

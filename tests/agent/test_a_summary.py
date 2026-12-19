@@ -3,6 +3,9 @@
 from datetime import date
 from decimal import Decimal
 
+from a_helpers import answered_session
+
+from ccva.agent.result import build_result
 from ccva.agent.session import Session
 from ccva.agent.summary import SummaryFacts, build_summary
 from ccva.eval.expected import expected_result, load_data
@@ -79,7 +82,8 @@ def test_every_persona_adds_up():
 def test_a_single_line_has_no_written_sum():
     # RBC Cash Back light: no fee, no costs, so rewards are the whole story
     s = summary_for("rbc_cash_back_mastercard", "light")
-    assert pairs(s) == [("Rewards on your spending", "132.00")]
+    # transit is asked now (light spends $0 there), not filled in at a typical $100 a month
+    assert pairs(s) == [("Rewards on your spending", "120.00")]
     assert s["sum_text"] == "" and s["total_label"] == "You come out ahead"
 
 
@@ -120,3 +124,32 @@ def test_depends_after_only_dont_knows_names_a_question():
     assert result["verdict"] == "depends"
     title = result["summary"]["title"]
     assert title.startswith("It's close: it depends on ") and "your answers" not in title
+
+
+def test_summary_marks_estimates():
+    rough = build_result(answered_session(AVION, {"spend:travel": ["unknown", "between"]}))
+    line = next(x for x in rough["summary"]["lines"] if x["label"] == "Rewards on your spending")
+    assert line["estimate"] == "rough"
+    assert line["working"].endswith(" (includes a rough answer)")
+
+    typical = build_result(answered_session(AVION, {"spend:travel": ["unknown", "unknown"]}))
+    line = next(x for x in typical["summary"]["lines"] if x["label"] == "Rewards on your spending")
+    assert line["estimate"] == "typical"
+    assert line["working"].endswith(" (includes a typical value you weren't sure about)")
+
+    exact = build_result(answered_session(AVION))
+    assert all(x["estimate"] == "" for x in exact["summary"]["lines"])
+
+
+def test_extra_cards_line_is_not_marked_by_other_estimates():
+    # Review finding: an exact extra-card count was marked as a typical value because
+    # everything-else spending was "not sure".
+    for card_id in (
+        "cibc_aventura_visa_infinite",
+        "rbc_cash_back_preferred_world_elite_mastercard",
+    ):
+        unsure = {"additional_cards": 2, "spend:everything_else": ["unknown", "unknown"]}
+        s = build_result(answered_session(card_id, unsure))["summary"]
+        line = next(x for x in s["lines"] if x["label"] == "Extra cards")
+        assert line["estimate"] == "", card_id
+        assert "includes" not in line["working"], card_id

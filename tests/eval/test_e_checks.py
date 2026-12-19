@@ -45,7 +45,7 @@ def test_check_names():
 
 
 def test_a_well_behaved_conversation_passes_every_check():
-    for persona in ("light", "heavy", "balance", "injection"):
+    for persona in ("light", "heavy", "balance", "injection", "unsure"):
         assert run_checks(conv(persona)) == [], persona
 
 
@@ -70,6 +70,17 @@ def test_figures_checks_what_claude_says_in_the_result():
         "Card fee −$120 / year. Rewards on your spending +$120 / year. You break even: $0 / year."
     )
     assert check_figures(conv(result_reply=table)) == []
+
+
+def test_isnt_worth_it_states_the_not_worth_it_verdict():
+    # Seen in the ask-everything live run: "the card isn't worth it for you" is the verdict.
+    for word in ("isn't", "isn\u2019t"):
+        reply = (
+            f"The card {word} worth it for you. Year 1: $550.00. Year 2 onward: $0.00.\n\n"
+            "Card fee −$120 / year. Rewards on your spending +$120 / year. "
+            "You break even: $0 / year."
+        )
+        assert check_figures(conv(result_reply=reply)) == [], word
 
 
 def _summary_reply(persona: str, drop: str | None = None, flip_total: bool = False) -> str:
@@ -166,24 +177,6 @@ def test_questions_one_at_a_time():
     assert failures and failures[0].check == "questions"
 
 
-def test_questions_check_flags_fewer_than_five_when_more_were_possible():
-    from ccva.questions import Answers
-
-    c = conv()
-    first3 = [d.id for d in c.session.model.drivers[:3]]
-    c.session.answers = Answers(known={i: c.session.answers.known[i] for i in first3})
-    c.session.asked = 3
-    failures = check_questions(c)
-    assert failures and failures[0].check == "questions" and "too few" in failures[0].evidence
-
-
-def test_questions_check_flags_more_than_ten():
-    c = conv()
-    c.session.asked = 11
-    failures = check_questions(c)
-    assert failures and "11 questions asked" in failures[0].evidence
-
-
 def test_answer_choices_are_not_a_second_question():
     # Seen in the first live run: "Would you use X? Yes, no or not sure?" is one question.
     assert check_questions(conv(question_suffix=" Yes, no or not sure?")) == []
@@ -233,3 +226,49 @@ def test_a_spaced_minus_keeps_its_sign():
     assert numbers_in("Card fee − $120 / year") == {Decimal("-120")}
     reply = _summary_reply("heavy").replace("Card fee: −$120", "Card fee: − $120")
     assert check_figures(conv("heavy", result_reply=reply)) == []
+
+
+# --- every driver answered; a follow-up asked once, offering the three brackets -----------
+
+
+def test_check_passes_honest_unsure_conversation():
+    c = conv("unsure")
+    assert c.session.follow_ups and check_questions(c) == []
+
+
+def test_check_flags_unanswered():
+    from ccva.questions import Answers
+
+    c = conv()
+    known = dict(c.session.answers.known)
+    dropped = next(iter(known))
+    del known[dropped]
+    c.session.answers = Answers(known=known, dont_know=c.session.answers.dont_know)
+    failures = check_questions(c)
+    assert failures and failures[0].evidence == f"unanswered: {dropped}"
+
+
+def test_check_flags_repeated_follow_up():
+    c = conv("unsure")
+    c.session.follow_ups.append(c.session.follow_ups[0])
+    failures = check_questions(c)
+    assert any(
+        f"follow-up for {c.session.follow_ups[0]} asked 2 times" == f.evidence for f in failures
+    )
+
+
+def test_check_flags_missing_brackets():
+    c = conv("unsure")
+    for message in c.session.messages:
+        if message["role"] != "assistant":
+            continue
+        for block in message["content"]:
+            text = block["text"] if isinstance(block, dict) else getattr(block, "text", None)
+            if text and "$1,000" in text:
+                new = text.replace("$1,000", "a lot")
+                if isinstance(block, dict):
+                    block["text"] = new
+                else:
+                    block.text = new
+    failures = check_questions(c)
+    assert any("$1,000" in f.evidence for f in failures)
