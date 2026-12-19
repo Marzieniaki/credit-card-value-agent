@@ -117,3 +117,19 @@ def test_outlines_contrast_is_at_least_3():
     for bg in (c["surface"], c["page"]):
         assert _contrast(c["input-border"], bg) >= 3, bg
         assert _contrast(c["focus"], bg) >= 3, bg
+
+
+def test_request_form_markup():
+    html = (STATIC / "index.html").read_text()
+    assert re.search(r'<details[^>]+id="request-box"[^>]*hidden', html)
+    assert "<summary>Don't see your card?</summary>" in html
+    for field in ("request-bank", "request-bank-other", "request-card"):
+        assert re.search(rf'<label for="{field}">', html), field
+    assert re.search(r'id="request-bank-other"[^>]+maxlength="60"', html)
+    assert re.search(r'id="request-card"[^>]+maxlength="80"', html)
+    assert re.search(r'id="request-error"[^>]+role="alert"', html)
+    assert re.search(r'id="request-thanks"[^>]+role="status"', html)
+    assert "We can only add Canadian credit cards." in html
+    js = (STATIC / "app.js").read_text()
+    assert "/api/banks" in js and "/api/card-requests" in js
+    assert "Thanks! New cards are usually added within a week. Check back then." in js

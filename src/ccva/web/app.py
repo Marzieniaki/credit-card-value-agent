@@ -15,6 +15,7 @@ from datetime import date
 from pathlib import Path
 from typing import Annotated, Any
 
+import httpx
 from anthropic import APIError
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -27,6 +28,17 @@ from ccva.agent.result import build_result
 from ccva.agent.session import card_summary
 from ccva.cards import freshness, load_all_cards
 from ccva.value_model import load_all_value_models
+from ccva.web.requests import (
+    BANKS,
+    GITHUB_ERRORS,
+    REQUEST_MESSAGES,
+    CardRequestBody,
+    CardRequestError,
+    GitHubIssues,
+    default_github_factory,
+    file_request,
+    parse_card_request,
+)
 from ccva.web.settings import Settings, toronto_today
 from ccva.web.store import (
     Conversation,
@@ -57,6 +69,7 @@ def _setup_logging() -> None:
 ROOT = Path(__file__).resolve().parents[3]
 STATIC = Path(__file__).resolve().parent / "static"
 MAX_BODY_BYTES = 4096
+GITHUB_SLOTS = 4  # card-request calls to GitHub running at once
 
 BASELINE = "These figures compare having this card with not having it."
 TABLE_NOTE = (
@@ -117,11 +130,16 @@ def _error(status: int, key: str, **fmt) -> JSONResponse:
     return JSONResponse(status_code=status, content={"detail": MESSAGES[key].format(**fmt)})
 
 
+def _request_error(status: int, key: str, **fmt) -> JSONResponse:
+    return JSONResponse(status_code=status, content={"detail": REQUEST_MESSAGES[key].format(**fmt)})
+
+
 def create_app(
     settings: Settings,
     client_factory: Callable[[], Any],
     today_fn: Callable[[], date] = toronto_today,
     now_fn: Callable[[], float] = time.monotonic,
+    github_factory: Callable[[Settings], GitHubIssues] = default_github_factory,
 ) -> FastAPI:
     _setup_logging()
     app = FastAPI(title="Credit Card Value Agent", max_body_size=MAX_BODY_BYTES)
@@ -135,8 +153,18 @@ def create_app(
     app.state.visitors = VisitorCounter(settings.conversations_per_visitor)
     app.state.spend = DailySpend(settings.daily_spend_limit_usd)
     app.state.client = None
+    app.state.request_daily = DailyCounter(settings.card_requests_per_day)
+    app.state.request_visitors = VisitorCounter(settings.card_requests_per_visitor)
+    app.state.github = None
     # Checking room and counting a start happen together, so starts sent at once can't all pass.
     start_lock = threading.Lock()
+    # Card requests reserve their place in both counters under a short lock (so the limits hold
+    # for requests sent at once), call GitHub outside it, and give the place back if GitHub
+    # fails. At most GITHUB_SLOTS calls run at once; a request that finds them all busy gets
+    # "not available" straight away, so a slow GitHub can't take every server worker and stall
+    # the card check.
+    request_lock = threading.Lock()
+    github_slots = threading.BoundedSemaphore(GITHUB_SLOTS)
 
     def client() -> Any:
         if app.state.client is None:
@@ -144,6 +172,19 @@ def create_app(
         return app.state.client
 
     app.state.get_client = client
+
+    def github() -> GitHubIssues:
+        if app.state.github is None:
+            app.state.github = github_factory(settings)
+        return app.state.github
+
+    def _visitor(request: Request) -> str:
+        return visitor_key(
+            request.client.host if request.client else None,
+            # every header line, in order: a forged line of the visitor's comes first
+            ",".join(request.headers.getlist("x-forwarded-for")),
+            settings.trusted_proxy_hops,
+        )
 
     def sweep() -> None:
         for conv in store.sweep(now_fn()):
@@ -172,6 +213,52 @@ def create_app(
         today = today_fn()
         return [card_summary(card, today) for card in cards.values()]
 
+    @app.get("/api/banks")
+    def list_banks() -> list[str]:
+        return list(BANKS)
+
+    @app.post("/api/card-requests", status_code=201)
+    def request_card(body: CardRequestBody, request: Request):
+        try:
+            req = parse_card_request(body)
+        except CardRequestError as exc:
+            return _request_error(422, exc.key)
+        # Before the limits, so a switched-off feature uses none of the visitor's requests.
+        if not settings.card_requests_ready:
+            return _request_error(503, "unavailable")
+        today, visitor = today_fn(), _visitor(request)
+        visitors, daily = app.state.request_visitors, app.state.request_daily
+        with request_lock:
+            if not visitors.try_start(today, visitor):
+                return _request_error(429, "visitor_limit", n=settings.card_requests_per_visitor)
+            if not daily.try_start(today):
+                visitors.release(today, visitor)
+                return _request_error(429, "daily_limit")
+
+        def give_back() -> None:
+            # Only a request that reached GitHub counts toward the limits.
+            with request_lock:
+                visitors.release(today, visitor)
+                daily.release(today)
+
+        if not github_slots.acquire(blocking=False):
+            give_back()
+            return _request_error(503, "unavailable")
+        try:
+            status = file_request(github(), req, today)
+        except GITHUB_ERRORS as exc:
+            give_back()
+            # The type and HTTP status only: never GitHub's answer, the key or the request.
+            code = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else None
+            log.warning(
+                "card request failed: %s%s", type(exc).__name__, f" status={code}" if code else ""
+            )
+            return _request_error(503, "unavailable")
+        finally:
+            github_slots.release()
+        log.info("card request: %s", status)
+        return {"status": status}
+
     @app.post("/api/sessions", status_code=201)
     def start_session(body: StartRequest, request: Request):
         sweep()
@@ -185,12 +272,7 @@ def create_app(
             return _error(503, "no_key")
         if app.state.spend.over(today):
             return _error(429, "limit")
-        visitor = visitor_key(
-            request.client.host if request.client else None,
-            # every header line, in order: a forged line of the visitor's comes first
-            ",".join(request.headers.getlist("x-forwarded-for")),
-            settings.trusted_proxy_hops,
-        )
+        visitor = _visitor(request)
         with start_lock:
             if not app.state.visitors.has_room(today, visitor):
                 return _error(429, "visitor", n=settings.conversations_per_visitor)

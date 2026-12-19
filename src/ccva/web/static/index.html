@@ -33,6 +33,23 @@
       <p id="card-error" class="error" role="alert" hidden></p>
       <button type="submit" id="start-button">Start the check</button>
     </form>
+    <details id="request-box" class="request" hidden>
+      <summary>Don't see your card?</summary>
+      <form id="request-form">
+        <label for="request-bank">Bank</label>
+        <select id="request-bank"><option value="">Choose a bank</option></select>
+        <div id="request-other-row" hidden>
+          <label for="request-bank-other">Bank name</label>
+          <input id="request-bank-other" type="text" maxlength="60" autocomplete="off">
+        </div>
+        <label for="request-card">Card name</label>
+        <input id="request-card" type="text" maxlength="80" autocomplete="off" placeholder="e.g. RBC ION+ Visa">
+        <button type="submit" id="request-button" class="secondary">Request it</button>
+        <p class="muted">We can only add Canadian credit cards.</p>
+        <p id="request-error" class="error" role="alert" hidden></p>
+      </form>
+      <p id="request-thanks" role="status" tabindex="-1" hidden></p>
+    </details>
   </section>
 
   <section id="chat-section" aria-labelledby="chat-heading" hidden>

@@ -6,6 +6,9 @@ import pytest
 from conftest import browser_missing
 from e_helpers import AVION, AutoModel
 from playwright.sync_api import expect
+from w_helpers import FakeGitHub
+
+from ccva.web.settings import Settings
 
 
 class _SlowStream:
@@ -194,3 +197,47 @@ def test_result_starts_with_the_summary_card(page_at):
     # every table row with a working shows it under its label
     expect(page.locator("#result-section tbody .working").first).to_contain_text("× 12 ×")
     assert errors == []
+
+
+READY = Settings(
+    api_key_present=True, card_requests_repo="owner/requests", card_requests_token_present=True
+)
+
+
+def test_request_a_card_with_the_keyboard(page_at):
+    fake = FakeGitHub()
+    page, _, errors = page_at(AutoModel(AVION, "light"), settings=READY, github=fake)
+    summary = page.locator("#request-box summary")
+    expect(summary).to_be_visible()
+    summary.focus()
+    page.keyboard.press("Enter")
+    page.locator("#request-bank").select_option("Other")
+    expect(page.locator("#request-bank-other")).to_be_visible()
+    page.locator("#request-bank-other").fill("Koho")
+    page.locator("#request-card").fill("Prepaid Mastercard")
+    page.locator("#request-card").press("Enter")
+    thanks = page.locator("#request-thanks")
+    expect(thanks).to_have_text(
+        "Thanks! New cards are usually added within a week. Check back then."
+    )
+    expect(thanks).to_be_focused()
+    assert fake.issues[0]["title"] == "Koho: Prepaid Mastercard"
+    assert errors == []
+
+
+def test_request_error_shows_server_words(page_at):
+    page, _, _ = page_at(AutoModel(AVION, "light"))  # not configured
+    page.locator("#request-box summary").click()
+    page.locator("#request-bank").select_option("TD")
+    page.locator("#request-card").fill("Aeroplan")
+    page.locator("#request-card").press("Enter")
+    expect(page.locator("#request-error")).to_have_text("Card requests aren't available right now.")
+
+
+def test_request_form_hidden_when_banks_fail(page_at):  # Review Focus 5
+    page, base, _ = page_at(AutoModel(AVION, "light"))
+    page.route("**/api/banks", lambda route: route.abort())
+    page.goto(base + "/")
+    expect(page.locator(f'input[value="{AVION}"]')).to_be_visible()
+    expect(page.locator("#request-box")).to_have_count(1)  # on the page, just not shown
+    expect(page.locator("#request-box")).to_be_hidden()

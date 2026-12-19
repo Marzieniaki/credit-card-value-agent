@@ -63,6 +63,12 @@ class DailyCounter:
             self._count += 1
             return True
 
+    def release(self, today: date) -> None:
+        """Give back a start counted today (one that didn't go through)."""
+        with self._lock:
+            if today == self._day and self._count > 0:
+                self._count -= 1
+
 
 class VisitorCounter:
     """At most `limit` starts per visitor (IP address) per Toronto day; kept only in memory."""
@@ -85,6 +91,14 @@ class VisitorCounter:
                 return False
             self._counts[visitor] = self._counts.get(visitor, 0) + 1
             return True
+
+    def release(self, today: date, visitor: str) -> None:
+        """Give back a start this visitor counted today (one that didn't go through)."""
+        with self._lock:
+            if today == self._day and self._counts.get(visitor, 0) > 0:
+                self._counts[visitor] -= 1
+                if not self._counts[visitor]:
+                    del self._counts[visitor]
 
 
 class DailySpend:

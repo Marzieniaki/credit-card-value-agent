@@ -15,6 +15,7 @@ import pytest
 
 os.environ["PLAYWRIGHT_BROWSERS_PATH"] = "0"
 sys.path.insert(0, str(Path(__file__).parent.parent / "eval"))
+sys.path.insert(0, str(Path(__file__).parent.parent / "web"))
 
 INSTALL = "PLAYWRIGHT_BROWSERS_PATH=0 uv run playwright install chromium"
 
@@ -50,7 +51,10 @@ def _free_port() -> int:
 
 @pytest.fixture
 def page_at(browser):
-    """page_at(model) -> (page, base_url, console_errors): the app served with this fake model."""
+    """page_at(model, settings=None, github=None) -> (page, base_url, console_errors).
+
+    The app served with this fake model, and optionally these settings and a fake GitHub.
+    """
     import uvicorn
     from e_helpers import TODAY
 
@@ -59,8 +63,14 @@ def page_at(browser):
 
     servers, contexts = [], []
 
-    def start(model):
-        app = create_app(Settings(api_key_present=True), lambda: model, today_fn=lambda: TODAY)
+    def start(model, settings=None, github=None):
+        extra = {"github_factory": github.factory()} if github is not None else {}
+        app = create_app(
+            settings or Settings(api_key_present=True),
+            lambda: model,
+            today_fn=lambda: TODAY,
+            **extra,
+        )
         port = _free_port()
         server = uvicorn.Server(
             uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning")

@@ -4,7 +4,7 @@ Piggy Bank is an AI agent that estimates whether a specific Canadian credit card
 
 Pick a card and answer 5 to 10 questions about how you spend. Piggy Bank returns the card's estimated **net annual value**: rewards, sign-up bonus and perks you would use, minus the annual fee, foreign-exchange fees and interest. The value is shown as a **range**, with the **break-even point**, **year 1** and **year 2+** shown separately, and every assumption listed. It ends with a short summary of *why* the card is or isn't worth it, with the sum written out (for example "594 − 120 − 90 = 384").
 
-> **Status: Phases 0–7 done.** The agent works as a web page and as a terminal chat for 5 Canadian cards, and an end-to-end evaluation checks it. Phase 8 (release) is in progress: the app runs on Render ([docs/DEPLOY.md](docs/DEPLOY.md)), and the Piggy Bank update (name, 5 to 10 questions, the "why" summary, a new look) is built and evaluated on its branch. See [docs/PLAN.md](docs/PLAN.md).
+> **Status: Phases 0–7 done.** The agent works as a web page and as a terminal chat for 5 Canadian cards, and an end-to-end evaluation checks it. Phase 8 (release) is in progress: Piggy Bank runs on Render ([docs/DEPLOY.md](docs/DEPLOY.md)), and card requests ("Don't see your card?") are built on their branch. See [docs/PLAN.md](docs/PLAN.md).
 
 ## How it works
 
@@ -37,6 +37,8 @@ uv run --env-file .env python scripts/chat.py                                # t
 uv run --env-file .env python scripts/chat.py --card rbc_avion_visa_infinite  # or start with one card
 ```
 
+6. **Card requests.** If your card isn't listed, you can request it on the web page. Requests go to a private GitHub repository, and new cards are usually added within a week.
+
 In the chat, type `restart` to start over or `quit` to stop; the tokens used are printed at the end.
 
 ### Web app
@@ -62,6 +64,10 @@ The app protects the key's owner from large bills with limits you can change in 
 | `MIN_SECONDS_BETWEEN_MESSAGES` | 2 | per check |
 | `CONVERSATION_IDLE_MINUTES` | 30 | an unused check is forgotten after this |
 | `TRUSTED_PROXY_HOPS` | 0 | proxies in front of the app whose `X-Forwarded-For` entry is trusted (1 on Render; 0 when run directly) |
+| `CARD_REQUESTS_PER_VISITOR` | 3 | card requests a day from one IP address |
+| `CARD_REQUESTS_PER_DAY` | 50 | card requests a day in total |
+
+Card requests also need `CARD_REQUESTS_REPO` and `CARD_REQUESTS_TOKEN` (see [docs/DEPLOY.md](docs/DEPLOY.md), "Card requests"). Without them the form says requests aren't available, and everything else works as usual.
 
 Conversations and counters live in the server's memory: run it as one process, and a restart forgets them.
 

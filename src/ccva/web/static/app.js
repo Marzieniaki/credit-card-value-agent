@@ -176,6 +176,64 @@ async function startCheck(event) {
   await sendMessage(body.opening);
 }
 
+// --- card requests ----------------------------------------------------------------------------
+
+const REQUEST_THANKS = "Thanks! New cards are usually added within a week. Check back then.";
+
+// The form appears only once the bank list has loaded: requests are an add-on, so if they
+// can't work the card list and the check carry on as before.
+async function loadBanks() {
+  let banks;
+  try {
+    const response = await fetch("/api/banks");
+    if (!response.ok) return;
+    banks = await response.json();
+  } catch {
+    return;
+  }
+  const select = $("request-bank");
+  for (const bank of banks) select.append(el("option", { value: bank }, bank));
+  show($("request-box"), true);
+}
+
+function onBankChange() {
+  show($("request-other-row"), $("request-bank").value === "Other");
+}
+
+async function requestCard(event) {
+  event.preventDefault();
+  const error = $("request-error");
+  show(error, false);
+  $("request-button").disabled = true;
+  try {
+    const response = await fetch("/api/card-requests", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        bank: $("request-bank").value,
+        bank_other: $("request-bank-other").value,
+        card: $("request-card").value,
+      }),
+    });
+    if (!response.ok) {
+      error.textContent = await readError(response);
+      show(error, true);
+      return;
+    }
+  } catch {
+    error.textContent = GENERIC_ERROR;
+    show(error, true);
+    return;
+  } finally {
+    $("request-button").disabled = false;
+  }
+  show($("request-form"), false);
+  const thanks = $("request-thanks");
+  thanks.textContent = REQUEST_THANKS;
+  show(thanks, true);
+  thanks.focus();
+}
+
 // --- 2. chat --------------------------------------------------------------------------------
 
 function addBubble(who, textValue) {
@@ -460,5 +518,8 @@ document.addEventListener("DOMContentLoaded", () => {
   $("card-form").addEventListener("submit", startCheck);
   $("message-form").addEventListener("submit", onMessageSubmit);
   $("start-over").addEventListener("click", startOver);
+  $("request-form").addEventListener("submit", requestCard);
+  $("request-bank").addEventListener("change", onBankChange);
   loadCards();
+  loadBanks();
 });
