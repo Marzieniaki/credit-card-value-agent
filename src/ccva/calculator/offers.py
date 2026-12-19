@@ -75,7 +75,9 @@ def _bonus_units(bonus: SignupBonus, monthly_total: Decimal) -> tuple[Fraction, 
 
 
 def bonus_lines(card: CardRecord, profile: SpendingProfile, today: date) -> list[OfferLine]:
-    """One line per sign-up bonus part, keyed `bonus:<index>` (R6)."""
+    """One line per sign-up bonus part, keyed `bonus:<index>` (R6); none if not eligible."""
+    if not profile.welcome_offer_eligible:
+        return []
     lines = []
     for index, bonus in enumerate(card.signup_bonuses):
         if _ended(bonus.offer_ends, today):
@@ -151,7 +153,12 @@ def _intro_note(intro: IntroRate) -> str:
 
 
 def intro_lines(card: CardRecord, profile: SpendingProfile, today: date) -> list[OfferLine]:
-    """One line per intro rate, keyed `intro:<index>`; units are the extra earned (R7)."""
+    """One line per intro rate, keyed `intro:<index>`; units are the extra earned (R7).
+
+    None if the person can't get the new-cardholder offer.
+    """
+    if not profile.welcome_offer_eligible:
+        return []
     lines = []
     for index, intro in enumerate(card.intro_rates):
         if _ended(intro.offer_ends, today):

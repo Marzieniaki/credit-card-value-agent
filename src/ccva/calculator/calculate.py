@@ -27,7 +27,6 @@ ZERO_RANGE = MoneyRange.flat(Decimal("0.00"))
 ASSUME_EVEN = (
     "Assumes spending is spread evenly through the year, with no seasonal or one-off big purchases."
 )
-ASSUME_ELIGIBLE = "Assumes you are eligible for the welcome offer (for example, a new customer)."
 ASSUME_FIRST_MONTH = (
     "Assumes the monthly fee is charged from the first month; if the card gives the first "
     "month free, year 1 is one month's fee better than shown."
@@ -109,9 +108,7 @@ def _intro_meets_a_cap(card: CardRecord) -> bool:
     return False
 
 
-def _assumptions(
-    card: CardRecord, profile: SpendingProfile, offers: list[OfferLine], perks: list
-) -> list[str]:
+def _assumptions(card: CardRecord, profile: SpendingProfile, perks: list) -> list[str]:
     assumptions = []
     if card.points_program is not None:
         cents = card.points_program.cents_per_point
@@ -120,13 +117,12 @@ def _assumptions(
             f"{cents.high} cents each (low / mid / high). How we chose them: "
             f"{card.points_program.valuation_basis.strip().rstrip('.')}."
         )
-    if any(offer.units > 0 for offer in offers):
-        assumptions.append(ASSUME_ELIGIBLE)
     if card.card_fee.period == "monthly":
         assumptions.append(ASSUME_FIRST_MONTH)
     if perks:
         assumptions.append(ASSUME_PERKS)
-    if profile.additional_cards > 0 and card.card_fee.first_year_waived:
+    first_year_free = card.card_fee.first_year_waived and profile.welcome_offer_eligible
+    if profile.additional_cards > 0 and first_year_free:
         assumptions.append(ASSUME_EXTRA_CARDS)
     if _intro_meets_a_cap(card):
         assumptions.append(ASSUME_INTRO_CAPS)
@@ -178,6 +174,6 @@ def calculate(card: CardRecord, profile: SpendingProfile, today: date) -> ValueR
         lines=lines,
         break_even=break_even(card, profile),
         value_without_perks=_total([line for line in lines if line.kind != "perk"], "year2_plus"),
-        assumptions=_assumptions(card, profile, offers, perks),
+        assumptions=_assumptions(card, profile, perks),
         freshness=freshness(card, today),
     )
