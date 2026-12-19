@@ -604,7 +604,7 @@ Expected: FAIL on the `CARD_REQUESTS_TOKEN` assertion.
 
 - [ ] **Step 4: Run the checks and the full suite**
 
-Run: `uv run pytest tests/test_render_yaml.py -q && grep -nE '\b(her|she|his|he)\b' docs/DEPLOY.md README.md docs/PLAN.md .env.example; uv run ruff check && uv run ruff format --check && CCVA_REQUIRE_BROWSER=1 uv run pytest -q > .superpowers/full.txt 2>&1; tail -3 .superpowers/full.txt`
+Run: `uv run pytest tests/test_render_yaml.py -q && grep -nE '\b(her|she|his|he)\b' docs/DEPLOY.md README.md docs/PLAN.md .env.example; uv run ruff check && uv run ruff format --check && CCVA_REQUIRE_BROWSER=1 uv run pytest -q > "${TMPDIR:-/tmp}/ccva-full.txt" 2>&1; tail -3 "${TMPDIR:-/tmp}/ccva-full.txt"`
 Expected: the render test passes; grep prints no new lines from this change; ruff is clean; the full suite passes (660 before this plan, plus the new tests), with no skips for the browser tests.
 
 - [ ] **Step 5: Commit**
