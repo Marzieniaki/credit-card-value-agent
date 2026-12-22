@@ -282,3 +282,20 @@ def test_open_card_during_follow_up_repeats_it():
     s = at(AVION, TRAVEL)
     s.record_answer(TRAVEL, "unknown")
     assert s.open_card(AVION)["follow_up"]["driver_id"] == TRAVEL
+
+
+def test_other_question_during_follow_up_names_the_follow_up():
+    s = at(AVION, TRAVEL)
+    s.record_answer(TRAVEL, "unknown")
+    with pytest.raises(AgentError) as e:
+        s.record_answer("carried_balance", 0)
+    msg = str(e.value)
+    assert "follow-up" in msg and TRAVEL in msg and '"under", "between", "over"' in msg
+
+
+def test_bad_value_during_follow_up_keeps_answer_form_error():
+    s = at(AVION, TRAVEL)
+    s.record_answer(TRAVEL, "unknown")
+    with pytest.raises(AgentError) as e:
+        s.record_answer(TRAVEL, "lots")
+    assert "That question was not asked" not in str(e.value)

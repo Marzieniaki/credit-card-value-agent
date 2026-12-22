@@ -234,6 +234,12 @@ class Session:
                 "The person can type restart to start over."
             )
         if driver_id != self.pending:
+            if self.follow_up:
+                raise AgentError(
+                    f"That question was not asked. The current question is {self.pending}, "
+                    'and its "not sure" follow-up is open: offer its ranges again. '
+                    f"{self.pending} expects {FOLLOW_UP_FORM}."
+                )
             raise AgentError(
                 f"That question was not asked. The current question is {self.pending}."
             )
