@@ -2,7 +2,7 @@
 
 This checklist puts the web app online at a public URL on [Render](https://render.com)'s free plan, keeps the API key safe, and covers what to do if something goes wrong. Tick each box as you go.
 
-**Before you start:** you need the GitHub repo, an [Anthropic Console](https://console.anthropic.com/) account, and about 30 minutes. It costs $0 for hosting and about $0.10 for the one test conversation in step 3.
+**Before you start:** you need the GitHub repo, an [Anthropic Console](https://console.anthropic.com/) account, and about 30 minutes. It costs $0 for hosting and about $0.10–$0.16 for the one test conversation in step 3.
 
 **How it works:** `render.yaml` in this repo tells Render how to build and start the app: install with `uv sync`, start one copy of the server with its request log off, and deploy from `main` only after CI passes. The API key is not in that file. You paste it into Render's dashboard, which stores it as a secret.
 
@@ -28,7 +28,7 @@ Replace `URL` with your service's address.
 
 - [ ] **The page loads.** Open the URL. The first visit after the app has slept can take about a minute.
 - [ ] **The cards are current.** `curl -s URL/api/cards`: 5 cards, each with `"freshness":"current"`.
-- [ ] **A real conversation reaches a result.** Pick a card and answer the questions (about $0.10).
+- [ ] **A real conversation reaches a result.** Pick a card and answer the questions (about $0.10–$0.16).
 - [ ] **The log holds no personal data.** After the result appears, press **Start over** and confirm. The app writes its log line when a conversation ends this way (or after 30 idle minutes, which the free server usually sleeps through). In Render, open the service's **Logs**. You should see a line like `conversation ended: card=rbc_avion_visa_infinite messages=… result=True tokens in=…`. It should contain no message text and no IP address, and there should be no `GET /api/…` request lines.
 - [ ] **The visitor limit can't be dodged.** Starting a check makes no API call, so this costs $0. Each visitor gets 5 checks a day, and your test conversation used one. Run this until it's refused (at most 5 times):
 
@@ -94,7 +94,7 @@ To switch requests off at once (for example if spam shows up), delete `CARD_REQU
 | plan | `free` | $0. The app sleeps after 15 idle minutes, and the first visit then takes about a minute. |
 | one worker | `--workers 1` | Conversations and limits live in the server's memory, so there must be one copy. |
 | access log | off | The server's per-request log includes the visitor's IP address. |
-| `DAILY_SPEND_LIMIT_USD` | `3` | Each wake-up resets this counter, so it is kept low. The Console limit is the real cap. At $0.10–$0.16 a conversation, $3 allows about 20–30 conversations a day, well below the 100-conversation limit; that is on purpose. |
+| `DAILY_SPEND_LIMIT_USD` | `3` | Each wake-up resets this counter, so it is kept low. The Console limit is the real cap. At $0.10–$0.16 a conversation, $3 allows about 18–30 conversations a day, well below the 100-conversation limit; that is on purpose. |
 | `TRUSTED_PROXY_HOPS` | `1` | Render's proxy adds the visitor's address to the end of `X-Forwarded-For`, and the app trusts only that last entry, because anything before it may be faked. Render's docs don't describe this, so step 3 checks it. |
 | auto-deploy | `checksPass` | A push to `main` goes live only after CI passes. |
 | Python | `3.11` (`.python-version`) | The same version CI tests and the local `.venv` uses. |

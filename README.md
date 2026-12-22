@@ -4,7 +4,7 @@ Piggy Bank is an AI agent that estimates whether a specific Canadian credit card
 
 Pick a card and answer one question for each thing about the card that changes the money, one at a time. Not sure of an amount? Piggy Bank offers three rough ranges; if you're still not sure, it uses a typical value and says so in the result. Piggy Bank returns the card's estimated **net annual value**: rewards, sign-up bonus and perks you would use, minus the annual fee, foreign-exchange fees and interest. The value is shown as a **range**, with the **break-even point**, **year 1** and **year 2+** shown separately, and every assumption listed. It ends with a short summary of *why* the card is or isn't worth it, with the sum written out (for example "594 − 120 − 90 = 384").
 
-> **Status: Phases 0–7 done.** The agent works as a web page and as a terminal chat for 5 Canadian cards, and an end-to-end evaluation checks it. Phase 8 (release) is in progress: Piggy Bank runs on Render ([docs/DEPLOY.md](docs/DEPLOY.md)), and card requests ("Don't see your card?") are live. Piggy Bank now asks about everything that changes the money instead of assuming it, and small follow-up fixes to its notes and defaults are in progress (branch `small-fixes`). See [docs/PLAN.md](docs/PLAN.md).
+> **Status: Phases 0–7 done.** The agent works as a web page and as a terminal chat for 5 Canadian cards, and an end-to-end evaluation checks it. Phase 8 (release) is in progress: Piggy Bank runs on Render ([docs/DEPLOY.md](docs/DEPLOY.md)), and card requests ("Don't see your card?") are live. Piggy Bank now asks about everything that changes the money instead of assuming it, with clearer notes and a clearer welcome question since. Final small doc and test fixes are in progress (branch `small-fixes-2`). See [docs/PLAN.md](docs/PLAN.md).
 
 ## How it works
 
@@ -29,7 +29,7 @@ uv run ruff check                         # lint
 
 ### Terminal chat
 
-The agent runs today as a chat in the terminal. It calls the Claude API, so it needs your own API key and **costs a little per conversation** (about $0.10 US with prompt caching).
+The agent runs today as a chat in the terminal. It calls the Claude API, so it needs your own API key and **costs a little per conversation** (about $0.10–$0.16 US with prompt caching).
 
 ```bash
 cp .env.example .env                      # then put your ANTHROPIC_API_KEY in .env (never commit it)
@@ -43,7 +43,7 @@ In the chat, type `restart` to start over or `quit` to stop; the tokens used are
 
 ### Web app
 
-One page: pick a card, answer Piggy Bank's questions (replies appear word by word), then read the result below the chat. Like the terminal chat, it calls the Claude API with your key (about $0.10 US per conversation).
+One page: pick a card, answer Piggy Bank's questions (replies appear word by word), then read the result below the chat. Like the terminal chat, it calls the Claude API with your key (about $0.10–$0.16 US per conversation).
 
 ```bash
 cp .env.example .env                      # then put your ANTHROPIC_API_KEY in .env (never commit it)
