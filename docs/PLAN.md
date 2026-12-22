@@ -278,7 +278,7 @@ A value model lists **drivers**. A driver is one unknown about the user that cha
 
 ### After Phase 7: small fixes
 
-**As built** (design: [the small-fixes spec](superpowers/specs/2026-12-22-small-fixes-design.md)): six minor issues from the ask-everything review, with no calculated amount changed. On a card without a foreign-currency earn category, the everyday note adds "The table line also includes $X a month of foreign spending", because the calculator puts foreign spending in that line (`ccva.agent.lines.foreign_folded`). A balance answered "not sure" twice is noted as paid in full each month, not "a typical $0". If Claude records a different question while a follow-up is open, the error names the follow-up and its answer form. `decide` and `next_question` no longer take the unused `asked` count. The welcome question on all five cards reads "Would you be a new cardholder for the … (meaning you haven't had it recently), so you can get its …?", one sentence because the validator requires a question to end with "?". The default `DAILY_SPEND_LIMIT_USD` is 16, so the default 100 conversations a day fit at $0.16 each; the live site keeps `render.yaml`'s 3 on purpose ([DEPLOY.md](DEPLOY.md)). Live run on 2026-12-22: 25 of 25, $3.19, first try ([report](../eval/reports/2026-12-22-live.md)). A follow-up (branch `small-fixes-2`) added three tests the review asked for (an exact everyday answer adds no foreign sentence; a balance answered with a range keeps "You said roughly"; the bad-value follow-up error keeps its answer form), each shown to fail against a deliberately broken version, and made every cost mention read $0.10–$0.16 and the live $3 about 18–30 conversations.
+**As built** (design: [the small-fixes spec](superpowers/specs/2026-12-22-small-fixes-design.md)): six minor issues from the ask-everything review, with no calculated amount changed. On a card without a foreign-currency earn category, the everyday note adds "The table line also includes $X a month of foreign spending", because the calculator puts foreign spending in that line (`ccva.agent.lines.foreign_folded`). A balance answered "not sure" twice is noted as paid in full each month, not "a typical $0". If Claude records a different question while a follow-up is open, the error names the follow-up and its answer form. `decide` and `next_question` no longer take the unused `asked` count. The welcome question on all five cards reads "Would you be a new cardholder for the … (meaning you haven't had it recently), so you can get its …?", one sentence because the validator requires a question to end with "?". The default `DAILY_SPEND_LIMIT_USD` is 16, so the default 100 conversations a day fit at $0.16 each; the live site keeps `render.yaml`'s 3 on purpose ([DEPLOY.md](DEPLOY.md)). Live run on 2026-12-22: 25 of 25, $3.19, first try ([report](../eval/reports/2026-12-22-live.md)). A follow-up ([PR #16](https://github.com/Marzieniaki/credit-card-value-agent/pull/16)) added three tests the review asked for (an exact everyday answer adds no foreign sentence; a balance answered with a range keeps "You said roughly"; the bad-value follow-up error keeps its answer form), each shown to fail against a deliberately broken version, and made every cost mention read $0.10–$0.16 and the live $3 about 18–30 conversations.
 
 ## Phase 8: Release
 
@@ -292,6 +292,11 @@ A value model lists **drivers**. A driver is one unknown about the user that cha
 - The deploy checklist is complete, and the app runs at a public URL.
 - A fresh clone, following the README, runs locally.
 - Every card is still current on release day (or re-verified first).
+
+**Status (2026-12-22):**
+- Done: the deploy checklist ([DEPLOY.md](DEPLOY.md)); the app runs at https://credit-card-value-agent.onrender.com on Render's free plan, deployed from `main` after CI passes; card requests are live; the README Demo section has the link and screenshots.
+- Card data: on 2026-12-22 every field of all 5 cards was checked against their 22 source pages, with no differences. `last_verified` stays 2026-12-11 (current until 2027-03-11), because changing a card file invalidates the eval recordings. Welcome offers end on 2027-02-02, 2027-02-24 and 2027-03-01.
+- Remaining: the portfolio write-up (`docs/WRITEUP.md`) and a fresh-clone check of the README steps.
 
 ---
 
@@ -357,4 +362,4 @@ These are inputs the spec does not mention, but which are likely to cause proble
 
 ## Open decisions
 
-- **Hosting** for the public demo (Phase 8).
+- None. Hosting was decided in Phase 8: Render's free plan ([DEPLOY.md](DEPLOY.md)).
