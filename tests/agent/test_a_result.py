@@ -142,3 +142,44 @@ def test_unanswered_driver_is_an_error():
     s.answers = s.answers.model_copy(update={"dont_know": frozenset()})
     with pytest.raises(AgentError, match="unanswered driver"):
         build_result(s)
+
+
+EVERYDAY = "spend:everything_else"
+FOREIGN = "spend:foreign_currency"
+WEALTHSIMPLE = "wealthsimple_visa_infinite_plus"
+
+
+def test_everyday_note_mentions_folded_foreign_spending():
+    r = build_result(answered_session(AVION, {EVERYDAY: ["unknown", "unknown"], FOREIGN: 300}))
+    assert (
+        "Monthly spend on everything else: You weren't sure, so this uses a typical $2,280 a "
+        "month. The table line also includes $300 a month of foreign spending." in r["assumptions"]
+    )
+
+
+def test_everyday_rough_note_mentions_folded_typical_foreign():
+    unsure = {EVERYDAY: ["unknown", "between"], FOREIGN: ["unknown", "unknown"]}
+    r = build_result(answered_session(AVION, unsure))
+    note = next(a for a in r["assumptions"] if a.startswith("Monthly spend on everything else"))
+    assert note.endswith("The table line also includes $100 a month of foreign spending.")
+
+
+def test_no_foreign_sentence_when_foreign_is_zero():
+    r = build_result(answered_session(AVION, {EVERYDAY: ["unknown", "unknown"], FOREIGN: 0}))
+    assert not any("foreign spending" in a for a in r["assumptions"])
+
+
+def test_no_foreign_sentence_when_card_earns_on_foreign():
+    unsure = {EVERYDAY: ["unknown", "unknown"], FOREIGN: 300}
+    r = build_result(answered_session(WEALTHSIMPLE, unsure))
+    assert any(a.startswith("Monthly spend on everything else") for a in r["assumptions"])
+    assert not any("table line also includes" in a for a in r["assumptions"])
+
+
+def test_balance_unsure_twice_note_assumes_paid_in_full():
+    r = build_result(answered_session(AVION, {"carried_balance": ["unknown", "unknown"]}))
+    assert (
+        "Balance carried after the due date: You weren't sure, so this assumes you pay your "
+        "balance in full each month." in r["assumptions"]
+    )
+    assert not any("typical $0" in a for a in r["assumptions"])
