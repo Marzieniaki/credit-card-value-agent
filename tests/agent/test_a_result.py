@@ -183,3 +183,16 @@ def test_balance_unsure_twice_note_assumes_paid_in_full():
         "balance in full each month." in r["assumptions"]
     )
     assert not any("typical $0" in a for a in r["assumptions"])
+
+
+def test_exact_everyday_answer_gets_no_foreign_sentence():
+    r = build_result(answered_session(AVION, {EVERYDAY: 2000, FOREIGN: 300}))
+    assert not any(a.startswith("Monthly spend on everything else") for a in r["assumptions"])
+    assert not any("table line also includes" in a for a in r["assumptions"])
+
+
+def test_balance_range_keeps_rough_note():
+    r = build_result(answered_session(AVION, {"carried_balance": ["unknown", "between"]}))
+    note = next(a for a in r["assumptions"] if a.startswith("Balance carried after the due date"))
+    assert note.startswith("Balance carried after the due date: You said roughly ")
+    assert "pay your balance in full" not in note

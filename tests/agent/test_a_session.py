@@ -298,4 +298,6 @@ def test_bad_value_during_follow_up_keeps_answer_form_error():
     s.record_answer(TRAVEL, "unknown")
     with pytest.raises(AgentError) as e:
         s.record_answer(TRAVEL, "lots")
-    assert "That question was not asked" not in str(e.value)
+    msg = str(e.value)
+    assert "That question was not asked" not in msg
+    assert f"{TRAVEL} expects" in msg and "Got 'lots'" in msg
