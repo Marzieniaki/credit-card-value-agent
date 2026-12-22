@@ -102,7 +102,7 @@
       "id": "welcome_offer",
       "kind": "welcome_offer",
       "ref": null,
-      "question": "Are you new to the CIBC Aventura Visa Infinite Card, so you can get its welcome offer and first-year fee waiver?",
+      "question": "Would you be a new cardholder for the CIBC Aventura Visa Infinite Card (meaning you haven't had it recently), so you can get its welcome offer and first-year fee waiver?",
       "plausible_range": {
         "low": "0",
         "typical": "0.5",

@@ -1,7 +1,6 @@
 """Task 2: the app: cards, starting and ending conversations, the result, limits, headers."""
 
 from datetime import timedelta
-from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
@@ -95,7 +94,7 @@ def test_refused_start_is_not_counted():
 
 
 def test_spend_limit_blocks_new_conversations(client, app):
-    app.state.spend.add(TODAY, Decimal(10))
+    app.state.spend.add(TODAY, app.state.settings.daily_spend_limit_usd)
     r = client.post("/api/sessions", json={"card_id": AVION})
     assert (r.status_code, r.json()) == (429, {"detail": LIMIT})
 

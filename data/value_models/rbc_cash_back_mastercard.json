@@ -102,7 +102,7 @@
       "id": "welcome_offer",
       "kind": "welcome_offer",
       "ref": null,
-      "question": "Are you new to the RBC Cash Back Mastercard, so you can get its introductory offer for new cardholders?",
+      "question": "Would you be a new cardholder for the RBC Cash Back Mastercard (meaning you haven't had it recently), so you can get its introductory offer?",
       "plausible_range": {
         "low": "0",
         "typical": "0.5",

@@ -154,7 +154,7 @@ def test_spend_added_after_reply():
 def test_spend_limit_blocks_messages():
     c, app = make_test_client(fake=FakeClient([]))
     sid = start(c)
-    app.state.spend.add(TODAY, Decimal(10))
+    app.state.spend.add(TODAY, app.state.settings.daily_spend_limit_usd)
     r = send(c, sid, "hi")
     assert (r.status_code, r.json()) == (429, {"detail": LIMIT})
 

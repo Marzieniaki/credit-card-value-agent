@@ -22,7 +22,7 @@ def test_settings_defaults_and_env():
     s = Settings.from_env({})
     assert (s.daily_conversation_limit, s.daily_spend_limit_usd, s.conversations_per_visitor) == (
         100,
-        Decimal(10),
+        Decimal(16),
         5,
     )
     assert (s.messages_per_conversation, s.message_max_chars) == (40, 500)

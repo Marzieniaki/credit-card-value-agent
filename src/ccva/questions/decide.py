@@ -49,13 +49,10 @@ def choose_driver(swings1: list[Swing], swings2: list[Swing], askable: set[str])
     return best[1].driver
 
 
-def decide(
-    card: CardRecord, model: ValueModel, answers: Answers, asked: int, today: date
-) -> Decision:
+def decide(card: CardRecord, model: ValueModel, answers: Answers, today: date) -> Decision:
     """Ask the next askable driver, or, when none is left, stop with the verdict.
 
-    Every driver is asked: there is no minimum or maximum count and no early stop. `asked` is
-    kept for callers and no longer changes the decision."""
+    Every driver is asked: there is no minimum or maximum count and no early stop."""
     check_answers(model, answers)
     swings2 = driver_swings(card, model, answers, today, "year2_plus")
     value_range = range_from_swings(card, model, answers, swings2, today)
@@ -73,6 +70,6 @@ def decide(
 
 
 def next_question(
-    card: CardRecord, model: ValueModel, answers: Answers, asked: int, today: date
+    card: CardRecord, model: ValueModel, answers: Answers, today: date
 ) -> Driver | None:
-    return decide(card, model, answers, asked, today).driver
+    return decide(card, model, answers, today).driver

@@ -50,7 +50,7 @@ def test_clear_worth_it_before_any_question():
     card = make_card(fees={"fx_fee_percent": 0, "purchase_apr": 0, "cash_advance_apr": 22})
     # worst: everything_else low 400 x 12 x 1 % = 48 > 0 (APR 0, so the balance costs nothing)
     m = model_for(card)
-    d = decide(card, m, _all_dont_know(m), 0, TODAY)
+    d = decide(card, m, _all_dont_know(m), TODAY)
     assert (d.status, d.driver, d.value_range.low) == ("worth_it", None, Decimal("48.00"))
 
 
@@ -72,13 +72,13 @@ def test_clear_not_worth_it_before_any_question():
     card = make_card(earn_rules=[rule], card_fee=fee)
     # best: nothing earned, balance 0, fee 100 -> -100
     m = model_for(card)
-    d = decide(card, m, _all_dont_know(m), 0, TODAY)
+    d = decide(card, m, _all_dont_know(m), TODAY)
     assert (d.status, d.driver, d.value_range.high) == ("not_worth_it", None, Decimal("-100.00"))
 
 
 def test_real_cards_ask_balance_first(real_cards, real_models):
     for card_id, card in real_cards.items():
-        d = decide(card, real_models[card_id], Answers(), 0, TODAY)
+        d = decide(card, real_models[card_id], Answers(), TODAY)
         assert (d.status, d.driver.id) == ("ask", "carried_balance"), card_id
 
 
@@ -96,7 +96,7 @@ def test_one_driver_decides(real_cards, real_models):
         "redemption_style": typical_values(m)["redemption_style"],
         "additional_cards": Decimal(0),
     }
-    d = decide(real_cards[AVION], m, Answers(known=known), 6, TODAY)
+    d = decide(real_cards[AVION], m, Answers(known=known), TODAY)
     assert (d.status, d.driver.id) == ("ask", "spend:everything_else")
 
 
@@ -109,7 +109,7 @@ def _play_dont_know(card, model):
     asked_ids = []
     answers = Answers()
     while True:
-        d = decide(card, model, answers, len(asked_ids), TODAY)
+        d = decide(card, model, answers, TODAY)
         if d.status != "ask":
             return d, asked_ids
         asked_ids.append(d.driver.id)
@@ -124,7 +124,7 @@ def test_preferred_dont_know_asks_all_thirteen(real_cards, real_models):
 
 def test_dont_know_never_asked_again(real_cards, real_models):
     answers = Answers(dont_know=frozenset({"carried_balance"}))
-    d = decide(real_cards[AVION], real_models[AVION], answers, 1, TODAY)
+    d = decide(real_cards[AVION], real_models[AVION], answers, TODAY)
     assert d.status == "ask" and d.driver.id != "carried_balance"
     # it still counts in the range: worst case includes the 5,000 balance
     assert d.value_range.low == Decimal("-1535.50")
@@ -139,7 +139,7 @@ def test_all_answered_never_asks(real_cards, real_models):
                 known[drv.id] = Decimal(0)
             if drv.kind == "welcome_offer":
                 known[drv.id] = Decimal(1)
-        d = decide(card, m, Answers(known=known), 0, TODAY)
+        d = decide(card, m, Answers(known=known), TODAY)
         assert d.status in ("worth_it", "not_worth_it"), card_id
         assert d.value_range.low == d.value_range.mid == d.value_range.high
 
@@ -147,19 +147,19 @@ def test_all_answered_never_asks(real_cards, real_models):
 def test_nothing_askable_is_depends(real_cards, real_models):
     m = real_models[AVION]
     answers = Answers(dont_know=frozenset(d.id for d in m.drivers))
-    d = decide(real_cards[AVION], m, answers, 0, TODAY)
+    d = decide(real_cards[AVION], m, answers, TODAY)
     assert (d.status, d.driver) == ("depends", None)
     assert d.value_range.low < 0 < d.value_range.high
 
 
 def test_next_question_matches_decide(real_cards, real_models):
     card, m = real_cards[AVION], real_models[AVION]
-    assert next_question(card, m, Answers(), 0, TODAY).id == "carried_balance"
-    assert next_question(card, m, _all_dont_know(m), 30, TODAY) is None
+    assert next_question(card, m, Answers(), TODAY).id == "carried_balance"
+    assert next_question(card, m, _all_dont_know(m), TODAY) is None
 
 
 def test_decision_is_frozen(real_cards, real_models):
-    d = decide(real_cards[AVION], real_models[AVION], Answers(), 0, TODAY)
+    d = decide(real_cards[AVION], real_models[AVION], Answers(), TODAY)
     assert isinstance(d, Decision)
     try:
         d.status = "depends"
@@ -174,7 +174,7 @@ def test_zero_swing_driver_is_asked(real_cards, real_models):
     ws = "wealthsimple_visa_infinite_plus"
     m = real_models[ws]
     others = frozenset(d.id for d in m.drivers if d.id != "spend:foreign_currency")
-    d = decide(real_cards[ws], m, Answers(dont_know=others), 12, TODAY)
+    d = decide(real_cards[ws], m, Answers(dont_know=others), TODAY)
     assert (d.status, d.driver.id) == ("ask", "spend:foreign_currency")
 
 
@@ -182,7 +182,7 @@ def test_certain_verdict_keeps_asking():
     # the clear worth-it card: certain before any answer, but questions are left
     card = make_card(fees={"fx_fee_percent": 0, "purchase_apr": 0, "cash_advance_apr": 22})
     m = model_for(card)
-    d = decide(card, m, Answers(), 20, TODAY)
+    d = decide(card, m, Answers(), TODAY)
     assert d.status == "ask" and d.driver is not None
 
 
@@ -222,7 +222,7 @@ def _play_answers(card, model, known=None):
     asked_ids = []
     known = dict(known or {})
     while True:
-        d = decide(card, model, Answers(known=known), len(asked_ids), TODAY)
+        d = decide(card, model, Answers(known=known), TODAY)
         if d.status != "ask":
             return d, asked_ids
         asked_ids.append(d.driver.id)
@@ -237,7 +237,7 @@ def test_clear_verdict_still_asks(real_cards, real_models):
         "spend:foreign_currency": Decimal(0),
         "redemption_style": typical_values(m)["redemption_style"],
     }
-    d = decide(card, m, Answers(known=known), 4, TODAY)
+    d = decide(card, m, Answers(known=known), TODAY)
     assert d.value_range.low > 0
     assert d.status == "ask"
 
@@ -286,7 +286,7 @@ def _avion_dashpass_case():
 
 
 def test_verdict_counts_perks_at_their_cautious_value(real_cards, real_models):
-    d = decide(real_cards[AVION], real_models[AVION], _avion_dashpass_case(), 1, TODAY)
+    d = decide(real_cards[AVION], real_models[AVION], _avion_dashpass_case(), TODAY)
     assert d.value_range.low == Decimal("-7.77")
     assert d.status == "depends"
 
@@ -305,5 +305,5 @@ def test_verdict_range_is_the_headline_year2_range(real_cards, real_models):
     for card_id, card in real_cards.items():
         m = real_models[card_id]
         for answers in _states(m):
-            d = decide(card, m, answers, 1, TODAY)
+            d = decide(card, m, answers, TODAY)
             assert d.value_range == result_range(card, m, answers, TODAY, "year2_plus"), card_id

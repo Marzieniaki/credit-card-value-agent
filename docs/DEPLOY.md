@@ -12,7 +12,7 @@ This checklist puts the web app online at a public URL on [Render](https://rende
 
 - [ ] **Delete the old key** that was exposed earlier. In the Console, under API keys, delete it. (The git history was checked on every branch: no key and no `.env` file were ever committed, so nothing in git needs rewriting.)
 - [ ] **Create a workspace just for the demo**, for example `ccva-demo`. Its spending stays separate from anything else you use the Console for.
-- [ ] **Set a monthly spending limit on that workspace**: $10–20 is plenty (a conversation costs about $0.10). This limit is the real cap. The app's own daily limit ($3) resets every time the free server goes to sleep and wakes up, so it can't be relied on alone.
+- [ ] **Set a monthly spending limit on that workspace**: $10–20 is plenty (a conversation costs $0.10–$0.16). This limit is the real cap. The app's own daily limit ($3) resets every time the free server goes to sleep and wakes up, so it can't be relied on alone.
 - [ ] **Create a new API key in that workspace.** Copy it somewhere safe for a minute. You paste it in step 2 and nowhere else: not in a file, a chat or a commit.
 
 ## 2. Create the service on Render
@@ -94,7 +94,7 @@ To switch requests off at once (for example if spam shows up), delete `CARD_REQU
 | plan | `free` | $0. The app sleeps after 15 idle minutes, and the first visit then takes about a minute. |
 | one worker | `--workers 1` | Conversations and limits live in the server's memory, so there must be one copy. |
 | access log | off | The server's per-request log includes the visitor's IP address. |
-| `DAILY_SPEND_LIMIT_USD` | `3` | Each wake-up resets this counter, so it is kept low. The Console limit is the real cap. |
+| `DAILY_SPEND_LIMIT_USD` | `3` | Each wake-up resets this counter, so it is kept low. The Console limit is the real cap. At $0.10–$0.16 a conversation, $3 allows about 20–30 conversations a day, well below the 100-conversation limit; that is on purpose. |
 | `TRUSTED_PROXY_HOPS` | `1` | Render's proxy adds the visitor's address to the end of `X-Forwarded-For`, and the app trusts only that last entry, because anything before it may be faked. Render's docs don't describe this, so step 3 checks it. |
 | auto-deploy | `checksPass` | A push to `main` goes live only after CI passes. |
 | Python | `3.11` (`.python-version`) | The same version CI tests and the local `.venv` uses. |

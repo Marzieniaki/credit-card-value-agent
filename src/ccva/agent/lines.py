@@ -5,6 +5,12 @@ from ccva.cards.schema import CardRecord
 from ccva.value_model import ValueModel
 
 
+def foreign_folded(card: CardRecord) -> bool:
+    """True when foreign spending earns at the base rate in the everything-else line, because
+    the card has no foreign-currency earn rule of its own."""
+    return not any(rule.category == "foreign_currency" for rule in card.earn_rules)
+
+
 def line_drivers(card: CardRecord, model: ValueModel, line_key: str) -> set[str] | None:
     """The drivers a breakdown line depends on; None if the line cannot be compared."""
     ids = {d.id for d in model.drivers}
@@ -28,7 +34,6 @@ def line_drivers(card: CardRecord, model: ValueModel, line_key: str) -> set[str]
     elif "spend:everything_else" in ids and ":" not in line_key:
         needs = {"spend:everything_else"} | points  # a category folded into everything_else
     if needs is not None and line_key == "everything_else":
-        if not any(rule.category == "foreign_currency" for rule in card.earn_rules):
-            # Foreign spending earns at the base rate in this line on such cards.
+        if foreign_folded(card):
             needs |= {d.id for d in model.drivers if d.kind == "foreign_spend"}
     return needs

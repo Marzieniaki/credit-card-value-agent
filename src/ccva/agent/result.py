@@ -3,7 +3,7 @@ every assumption, the last-verified date and warnings. Every figure comes from c
 
 from decimal import Decimal
 
-from ccva.agent.lines import line_drivers
+from ccva.agent.lines import foreign_folded, line_drivers
 from ccva.agent.session import BALANCE, AgentError, Session, money
 from ccva.agent.summary import SummaryFacts, build_summary
 from ccva.calculator import MoneyRange, calculate
@@ -88,6 +88,11 @@ def _unsure_note(session: Session, d: Driver) -> str:
         conditions = {w.id: w.condition for w in session.card.card_fee.waivers}
         condition = conditions.get(d.ref or "", d.ref)
         return f"You weren't sure, so this counts the fee waiver ({condition}) as not met."
+    if d.kind == "carried_balance":
+        return (
+            f"{_label(session, d)}: You weren't sure, so this assumes you pay your balance in "
+            "full each month."
+        )
     if r.unit == "cents_per_point":
         what = f"the middle value, {number_text(r.typical)} cents a point"
     elif r.unit == "cards":
@@ -97,6 +102,7 @@ def _unsure_note(session: Session, d: Driver) -> str:
     return f"{_label(session, d)}: You weren't sure, so this uses {what}."
 
 
+EVERYDAY = "spend:everything_else"
 _A_MONTH = {"dollars_per_month": " a month", "dollars": ""}
 
 
@@ -122,7 +128,27 @@ def fill_ins(session: Session) -> tuple[dict[str, Decimal], list[str]]:
             raise AgentError(f"unanswered driver {d.id}: every question must be asked first.")
         values[d.id] = Decimal(0) if d.kind in YES_NO_KINDS else d.plausible_range.typical
         notes.append(_unsure_note(session, d))
+    _add_folded_foreign(session, values, notes)
     return values, notes
+
+
+def _add_folded_foreign(session: Session, values: dict[str, Decimal], notes: list[str]) -> None:
+    """The everything-else note also names the foreign spending the table adds to that line."""
+    if not foreign_folded(session.card):
+        return
+    everyday = next((d for d in session.model.drivers if d.id == EVERYDAY), None)
+    foreign = sum(
+        (values[d.id] for d in session.model.drivers if d.kind == "foreign_spend"), Decimal(0)
+    )
+    if everyday is None or foreign <= 0:
+        return
+    prefix = f"{_label(session, everyday)}: "
+    for i, note in enumerate(notes):
+        if note.startswith(prefix):
+            notes[i] = (
+                f"{note} The table line also includes {money_text(foreign)} a month of "
+                "foreign spending."
+            )
 
 
 def _estimates(session: Session, line_keys: list[str]) -> dict[str, str]:

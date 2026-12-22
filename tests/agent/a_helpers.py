@@ -39,7 +39,7 @@ def finished_session(card_id: str, known: dict, dont_know=(), today: date = TODA
         dont_know=frozenset(dont_know) | unsure,
     )
     s.asked = len(s.models[card_id].drivers)
-    s.decision = decide(s.cards[card_id], s.models[card_id], s.answers, s.asked, today)
+    s.decision = decide(s.cards[card_id], s.models[card_id], s.answers, today)
     s.pending = None
     s.finished = True
     return s

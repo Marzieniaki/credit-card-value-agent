@@ -173,13 +173,13 @@ class Session:
         }
 
     def _advance(self) -> dict:
-        self.decision = decide(self.card, self.model, self.answers, self.asked, self.today)
+        self.decision = decide(self.card, self.model, self.answers, self.today)
         if self.decision.status in ("ask", "depends") and BALANCE in self.answers.dont_know:
             paid = Answers(
                 known=dict(self.answers.known) | {BALANCE: Decimal(0)},
                 dont_know=self.answers.dont_know - {BALANCE},
             )
-            in_full = decide(self.card, self.model, paid, self.asked, self.today)
+            in_full = decide(self.card, self.model, paid, self.today)
             if in_full.status == "worth_it":
                 self.conditional = True
                 self.decision = in_full
@@ -234,6 +234,12 @@ class Session:
                 "The person can type restart to start over."
             )
         if driver_id != self.pending:
+            if self.follow_up:
+                raise AgentError(
+                    f"That question was not asked. The current question is {self.pending}, "
+                    'and its "not sure" follow-up is open: offer its ranges again. '
+                    f"{self.pending} expects {FOLLOW_UP_FORM}."
+                )
             raise AgentError(
                 f"That question was not asked. The current question is {self.pending}."
             )
