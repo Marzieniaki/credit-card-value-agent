@@ -46,27 +46,34 @@ Each line has its test in the owning task.
 EVERYDAY = "spend:everything_else"
 FOREIGN = "spend:foreign_currency"
 
+
 def test_everyday_note_mentions_folded_foreign_spending():
     r = build_result(answered_session(AVION, {EVERYDAY: ["unknown", "unknown"], FOREIGN: 300}))
     assert (
         "Monthly spend on everything else: You weren't sure, so this uses a typical $2,280 a "
-        "month. The table line also includes $300 a month of foreign spending."
-        in r["assumptions"]
+        "month. The table line also includes $300 a month of foreign spending." in r["assumptions"]
     )
 
-def test_everyday_rough_note_mentions_folded_typical_foreign():   # Review Focus 1
-    r = build_result(answered_session(
-        AVION, {EVERYDAY: ["unknown", "between"], FOREIGN: ["unknown", "unknown"]}))
+
+def test_everyday_rough_note_mentions_folded_typical_foreign():  # Review Focus 1
+    r = build_result(
+        answered_session(AVION, {EVERYDAY: ["unknown", "between"], FOREIGN: ["unknown", "unknown"]})
+    )
     note = next(a for a in r["assumptions"] if a.startswith("Monthly spend on everything else"))
     assert note.endswith("The table line also includes $100 a month of foreign spending.")
+
 
 def test_no_foreign_sentence_when_foreign_is_zero():
     r = build_result(answered_session(AVION, {EVERYDAY: ["unknown", "unknown"], FOREIGN: 0}))
     assert not any("foreign spending" in a for a in r["assumptions"])
 
-def test_no_foreign_sentence_when_card_earns_on_foreign():        # Review Focus 2
-    r = build_result(answered_session(WEALTHSIMPLE, {EVERYDAY: ["unknown", "unknown"], FOREIGN: 300}))
+
+def test_no_foreign_sentence_when_card_earns_on_foreign():  # Review Focus 2
+    r = build_result(
+        answered_session(WEALTHSIMPLE, {EVERYDAY: ["unknown", "unknown"], FOREIGN: 300})
+    )
     assert not any("table line also includes" in a for a in r["assumptions"])
+
 
 def test_balance_unsure_twice_note_assumes_paid_in_full():
     r = build_result(answered_session(AVION, {"carried_balance": ["unknown", "unknown"]}))
@@ -113,7 +120,8 @@ def test_other_question_during_follow_up_names_the_follow_up():
     msg = str(e.value)
     assert "follow-up" in msg and TRAVEL in msg and '"under", "between", "over"' in msg
 
-def test_bad_value_during_follow_up_keeps_answer_form_error():    # Review Focus 4
+
+def test_bad_value_during_follow_up_keeps_answer_form_error():  # Review Focus 4
     s = at(AVION, TRAVEL)
     s.record_answer(TRAVEL, "unknown")
     with pytest.raises(AgentError) as e:
