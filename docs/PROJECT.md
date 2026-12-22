@@ -8,7 +8,7 @@ The user names a card or picks it from a list. The agent then:
 
 1. Reads that card's terms from a structured, human-verified record.
 2. Builds a **value model** for the card: the list of things that drive its value (spending categories, sign-up bonus, perks, fees, interest).
-3. Asks only the questions that could change the verdict, phrased for that card.
+3. Asks about each thing that drives the card's value, one at a time and phrased for that card, starting with the one that can move the result the most.
 4. Calculates the estimated **net annual value**: rewards (points or cash back), perks and sign-up bonus, minus the annual fee and other costs.
 5. Returns a verdict as a **range**, with the **break-even point**, **year 1** and **year 2+** values shown separately, and every assumption listed.
 
@@ -50,7 +50,7 @@ The MVP is done when all of these are true:
 
 1. **Correct numbers.** For every card in the dataset, the calculator matches hand-calculated test cases to the cent.
 2. **No invented features.** In the scripted evaluation conversations, the agent never mentions a perk, rate or fee that is not in the card record (0 violations).
-3. **Few questions.** The agent asks no more than 8 questions, and stops sooner when the verdict is already clear.
+3. **Focused questions.** The agent asks only about things that change the money for that card, one at a time, and assumes nothing about the person without asking. (The original target of at most 8 questions was dropped on 2026-12-18; see "After Phase 7: ask everything" in [PLAN.md](PLAN.md).)
 4. **Honest output.** Every result shows a range (never a single number), the break-even point, year 1 and year 2+ separately, the full assumption list, the card's last-verified date and the disclaimer.
 5. **Runnable by others.** A new user can clone the repository, follow the README and run the app locally in under 10 minutes.
 6. **Automated checks.** CI (continuous integration: tests that run automatically on GitHub for every push) passes on `main`.

@@ -51,8 +51,8 @@ The app finds the visitor's address in the `X-Forwarded-For` header, which lists
 
 ## 4. Release day
 
-- [ ] Every card shows "current" (step 3). A card is current for 90 days after it was last verified. All 5 were verified on 2026-12-11, so they are current until 2027-03-11. If any card isn't current, re-verify it first (see [DATA.md](DATA.md)).
-- [ ] Add the URL to the README's Demo section and share it.
+- [ ] Every card shows "current" (step 3). A card is current for 90 days after it was last verified. All 5 were verified on 2026-12-11, so they are current until 2027-03-11. On 2026-12-22 all 22 source pages were checked again and every field still matched; `last_verified` was left unchanged so the eval recordings stay valid. The welcome offers end on 2027-02-02 (RBC Cash Back), 2027-02-24 (RBC Avion) and 2027-03-01 (RBC Cash Back Preferred World Elite); re-verify those cards after these dates. If any card isn't current, re-verify it first (see [DATA.md](DATA.md)).
+- [x] Add the URL to the README's Demo section and share it.
 
 ## If something goes wrong: roll back
 

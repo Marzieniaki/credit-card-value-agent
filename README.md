@@ -4,15 +4,28 @@ Piggy Bank is an AI agent that estimates whether a specific Canadian credit card
 
 Pick a card and answer one question for each thing about the card that changes the money, one at a time. Not sure of an amount? Piggy Bank offers three rough ranges; if you're still not sure, it uses a typical value and says so in the result. Piggy Bank returns the card's estimated **net annual value**: rewards, sign-up bonus and perks you would use, minus the annual fee, foreign-exchange fees and interest. The value is shown as a **range**, with the **break-even point**, **year 1** and **year 2+** shown separately, and every assumption listed. It ends with a short summary of *why* the card is or isn't worth it, with the sum written out (for example "594 − 120 − 90 = 384").
 
-> **Status: Phases 0–7 done.** The agent works as a web page and as a terminal chat for 5 Canadian cards, and an end-to-end evaluation checks it. Phase 8 (release) is in progress: Piggy Bank runs on Render ([docs/DEPLOY.md](docs/DEPLOY.md)), and card requests ("Don't see your card?") are live. Piggy Bank now asks about everything that changes the money instead of assuming it, with clearer notes and a clearer welcome question since. Final small doc and test fixes are in progress (branch `small-fixes-2`). See [docs/PLAN.md](docs/PLAN.md).
+> **Status: Phases 0–7 done; Phase 8 (release) in progress.** Piggy Bank runs as a web page and as a terminal chat for 5 Canadian cards, checked by an end-to-end evaluation. It is live on Render ([docs/DEPLOY.md](docs/DEPLOY.md)), with card requests enabled. Card terms were re-checked against the issuers' pages on 2026-12-22 with no changes. Remaining: a portfolio write-up and a fresh-clone check. See [docs/PLAN.md](docs/PLAN.md).
+
+## Demo
+
+**Live:** https://credit-card-value-agent.onrender.com
+
+The demo runs on a free plan: the first visit after a quiet period takes up to a minute to load, and a daily spending limit can pause new checks until the next day.
+
+![Piggy Bank asking about the RBC Avion Visa Infinite, one question at a time](docs/images/demo-chat.png)
+
+![The result: a "why" summary, year 1 and year 2+ ranges, and a table showing the working for every line](docs/images/demo-result.png)
+
+*Screenshots from 2026-12-19.*
 
 ## How it works
 
-1. **Card records.** 5 to 10 Canadian cards, each entered by hand from the issuer's public terms, with a "last verified" date.
+1. **Card records.** 5 Canadian cards, each entered by hand from the issuer's public terms, with a "last verified" date.
 2. **Value model.** For each card, an LLM drafts the list of things that drive its value. Code checks the list against the card record and rejects anything invented.
-3. **Questions.** Code works out which unknown could change the verdict the most. The agent asks about it in plain language, one question at a time: at least 5 questions (fewer only if the card has no more to ask) and at most 10.
+3. **Questions.** The agent asks about every driver of the card, one at a time and in plain language, starting with the one that can move the result the most. Code chooses the order and checks every answer; no figure about the person is assumed without asking.
 4. **Calculation.** A deterministic Python calculator does all the arithmetic. The LLM never calculates.
 5. **Result.** A short "why" summary built by code (card fee, rewards, perks, fees, and the sum written out), a range with the break-even point, year 1 and year 2+, a breakdown table where every row shows its working (for example "$500 a month × 12 × 2% = $120"), and a label on every figure: *user-given*, *card term* or *assumption*.
+6. **Card requests.** If a card isn't listed, it can be requested on the web page. Requests go to a private GitHub repository.
 
 ## How to run
 
@@ -29,15 +42,13 @@ uv run ruff check                         # lint
 
 ### Terminal chat
 
-The agent runs today as a chat in the terminal. It calls the Claude API, so it needs your own API key and **costs a little per conversation** (about $0.10–$0.16 US with prompt caching).
+The agent also runs as a chat in the terminal. It calls the Claude API, so it needs your own API key and **costs a little per conversation** (about $0.10–$0.16 US with prompt caching).
 
 ```bash
 cp .env.example .env                      # then put your ANTHROPIC_API_KEY in .env (never commit it)
 uv run --env-file .env python scripts/chat.py                                # then name a card in the chat
 uv run --env-file .env python scripts/chat.py --card rbc_avion_visa_infinite  # or start with one card
 ```
-
-6. **Card requests.** If your card isn't listed, you can request it on the web page. Requests go to a private GitHub repository, and new cards are usually added within a week.
 
 In the chat, type `restart` to start over or `quit` to stop; the tokens used are printed at the end.
 
@@ -99,6 +110,8 @@ The page is also tested in a real (headless) browser with Playwright, using a fa
 | [docs/PLAN.md](docs/PLAN.md) | Build plan by phase, acceptance criteria, skills, dependencies, decisions |
 | [docs/DATA.md](docs/DATA.md) | Card record schema, validation rules, last-verified policy, a fictional sample card |
 | [docs/RISKS.md](docs/RISKS.md) | Risks and how the design reduces them |
+| [docs/DEPLOY.md](docs/DEPLOY.md) | Deployment checklist for Render, settings and rollback |
+| [eval/reports/](eval/reports/) | Reports from live evaluation runs |
 
 ## Disclaimer
 
