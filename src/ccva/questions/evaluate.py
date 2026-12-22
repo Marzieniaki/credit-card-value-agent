@@ -15,7 +15,7 @@ from ccva.calculator.models import round_cents
 from ccva.cards.schema import CardRecord
 from ccva.value_model import ValueModel
 
-YES_NO_KINDS = ("perk_use", "fee_waiver")
+YES_NO_KINDS = ("perk_use", "fee_waiver", "welcome_offer")
 Year = Literal["year1", "year2_plus"]
 Level = Literal["low", "mid", "high"]
 _LEVELS = (("low", "low"), ("typical", "mid"), ("high", "high"))
@@ -34,6 +34,7 @@ def profile_for(model: ValueModel, values: dict[str, Decimal]) -> SpendingProfil
     balance = Decimal(0)
     style = None
     extra_cards = 0
+    eligible = True
     for d in model.drivers:
         value = values[d.id]
         if d.kind in ("spend_category", "foreign_spend"):
@@ -43,7 +44,9 @@ def profile_for(model: ValueModel, values: dict[str, Decimal]) -> SpendingProfil
         elif d.kind in YES_NO_KINDS:
             if value not in (0, 1):
                 raise ValueError(f"{d.id}: a profile needs 0 or 1, not {value}")
-            if value == 1:
+            if d.kind == "welcome_offer":
+                eligible = value == 1
+            elif value == 1:
                 (perks if d.kind == "perk_use" else waivers).add(d.ref)
         elif d.kind == "redemption_style":
             r = d.plausible_range
@@ -57,6 +60,7 @@ def profile_for(model: ValueModel, values: dict[str, Decimal]) -> SpendingProfil
         fee_waivers_met=frozenset(waivers),
         additional_cards=extra_cards,
         redemption_style=style,
+        welcome_offer_eligible=eligible,
     )
 
 

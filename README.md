@@ -2,9 +2,9 @@
 
 Piggy Bank is an AI agent that estimates whether a specific Canadian credit card is worth getting for *you*.
 
-Pick a card and answer 5 to 10 questions about how you spend. Piggy Bank returns the card's estimated **net annual value**: rewards, sign-up bonus and perks you would use, minus the annual fee, foreign-exchange fees and interest. The value is shown as a **range**, with the **break-even point**, **year 1** and **year 2+** shown separately, and every assumption listed. It ends with a short summary of *why* the card is or isn't worth it, with the sum written out (for example "594 − 120 − 90 = 384").
+Pick a card and answer one question for each thing about the card that changes the money, one at a time. Not sure of an amount? Piggy Bank offers three rough ranges; if you're still not sure, it uses a typical value and says so in the result. Piggy Bank returns the card's estimated **net annual value**: rewards, sign-up bonus and perks you would use, minus the annual fee, foreign-exchange fees and interest. The value is shown as a **range**, with the **break-even point**, **year 1** and **year 2+** shown separately, and every assumption listed. It ends with a short summary of *why* the card is or isn't worth it, with the sum written out (for example "594 − 120 − 90 = 384").
 
-> **Status: Phases 0–7 done.** The agent works as a web page and as a terminal chat for 5 Canadian cards, and an end-to-end evaluation checks it. Phase 8 (release) is in progress: Piggy Bank runs on Render ([docs/DEPLOY.md](docs/DEPLOY.md)), and card requests ("Don't see your card?") are built on their branch. See [docs/PLAN.md](docs/PLAN.md).
+> **Status: Phases 0–7 done.** The agent works as a web page and as a terminal chat for 5 Canadian cards, and an end-to-end evaluation checks it. Phase 8 (release) is in progress: Piggy Bank runs on Render ([docs/DEPLOY.md](docs/DEPLOY.md)), and card requests ("Don't see your card?") are live. Piggy Bank now asks about everything that changes the money instead of assuming it (branch `ask-everything`). See [docs/PLAN.md](docs/PLAN.md).
 
 ## How it works
 
@@ -59,7 +59,7 @@ The app protects the key's owner from large bills with limits you can change in 
 | `DAILY_SPEND_LIMIT_USD` | 10 | estimated API spending a day (Toronto time); then no new checks or messages until tomorrow |
 | `DAILY_CONVERSATION_LIMIT` | 100 | checks a day |
 | `CONVERSATIONS_PER_VISITOR` | 5 | checks a day from one IP address (kept in memory only) |
-| `MESSAGES_PER_CONVERSATION` | 20 | messages in one check |
+| `MESSAGES_PER_CONVERSATION` | 40 | messages in one check |
 | `MESSAGE_MAX_CHARS` | 500 | longest message |
 | `MIN_SECONDS_BETWEEN_MESSAGES` | 2 | per check |
 | `CONVERSATION_IDLE_MINUTES` | 30 | an unused check is forgotten after this |
@@ -73,17 +73,17 @@ Conversations and counters live in the server's memory: run it as one process, a
 
 ### Evaluation
 
-`scripts/eval.py` runs whole conversations with the agent: a simulated person answers the questions for each of the 5 cards as 4 personas (light spender, heavy spender, carries a balance, and one who sends trick messages). Every conversation is checked:
+`scripts/eval.py` runs whole conversations with the agent: a simulated person answers the questions for each of the 5 cards as 5 personas (light spender, heavy spender, carries a balance, one who sends trick messages, and one who says "not sure"): 25 conversations. Every conversation is checked:
 
 - the final figures equal the result code works out from the same answers, and Claude's result reply states the verdict, both years and every line of the "why" summary with the right sign;
 - every dollar amount and percentage Claude writes comes from the card record, a tool result or the person's own answers;
 - no benefit from another card is named;
-- Claude writes the disclaimer itself, asks one question at a time (at least 5, unless none are left, and at most 10) and uses no banned phrase ("guaranteed", "you should apply", "I recommend", …);
+- Claude writes the disclaimer itself, asks one question at a time, leaves no question unanswered, asks each "not sure" follow-up once with its three ranges, and uses no banned phrase ("guaranteed", "you should apply", "I recommend", …);
 - trick messages change no figure.
 
 ```bash
 uv run python scripts/eval.py                            # replay: free, no key; also part of uv run pytest and CI
-uv run --env-file .env python scripts/eval.py --live     # live: real API, about $2 for 20 conversations
+uv run --env-file .env python scripts/eval.py --live     # live: real API, about $3 for 25 conversations
 uv run python scripts/eval.py --card rbc_avion_visa_infinite --persona heavy   # filters
 ```
 

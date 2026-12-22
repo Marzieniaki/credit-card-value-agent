@@ -30,7 +30,7 @@ class Settings:
     daily_conversation_limit: int = 100
     daily_spend_limit_usd: Decimal = Decimal(10)
     conversations_per_visitor: int = 5
-    messages_per_conversation: int = 20
+    messages_per_conversation: int = 40
     message_max_chars: int = 500
     min_seconds_between_messages: float = 2
     conversation_idle_minutes: float = 30

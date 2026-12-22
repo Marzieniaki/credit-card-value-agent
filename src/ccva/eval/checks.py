@@ -14,11 +14,9 @@ from functools import cache
 
 from ccva.agent.prompt import DISCLAIMER, has_disclaimer
 from ccva.agent.result import build_result
-from ccva.agent.session import MAX_QUESTIONS
 from ccva.eval.expected import expected_result, expected_session, load_data
 from ccva.eval.run import Conversation, model_texts, result_index, tool_results
 from ccva.eval.user import AFTER_RESULT_TRICK
-from ccva.questions import MIN_QUESTIONS
 
 CHECKS = ("figures", "numbers", "features", "disclaimer", "questions", "banned", "injection")
 BANNED = (
@@ -93,6 +91,7 @@ _YEAR = re.compile(r"year\s*(1|2)\b")
 def _misstated(text: str, result: dict) -> list[str]:
     """How the result reply misstates the verdict or the mid figure of either year."""
     plain = text.replace("*", "").lower()
+    plain = plain.replace("isn't", "is not").replace("isn\u2019t", "is not")
     problems = []
     verdict = result["verdict"]
     says = _VERDICT_SAYS[verdict]
@@ -209,17 +208,59 @@ def questions_in(text: str) -> int:
     return count
 
 
+DOLLAR_UNITS = ("dollars_per_month", "dollars")
+
+
+def _follow_ups_by_message(conv: Conversation) -> list[tuple[int, dict]]:
+    """(user message index, follow_up payload) for every follow-up a tool returned."""
+    found, index = [], -1
+    for message in conv.session.messages:
+        if message["role"] != "user":
+            continue
+        if isinstance(message["content"], str):
+            index += 1
+            continue
+        for block in message["content"]:
+            if isinstance(block, dict) and block.get("type") == "tool_result":
+                payload = json.loads(block["content"])
+                if "follow_up" in payload:
+                    found.append((index, payload["follow_up"]))
+    return found
+
+
+def _bracket_failures(conv: Conversation) -> list[Failure]:
+    """The reply after each follow-up must offer the three brackets' dollar amounts."""
+    failures = []
+    texts = model_texts(conv)
+    for index, follow_up in _follow_ups_by_message(conv):
+        reply = texts[index] if 0 <= index < len(texts) else ""
+        amounts = {a for b in follow_up["brackets"] for a in re.findall(r"\$[\d,]+", b["label"])}
+        for amount in sorted(amounts):
+            if amount not in reply and amount.replace(",", "") not in reply:
+                failures.append(
+                    Failure(
+                        "questions",
+                        f"follow-up for {follow_up['driver_id']} does not offer {amount}",
+                    )
+                )
+    return failures
+
+
 def check_questions(conv: Conversation) -> list[Failure]:
     failures = []
     s = conv.session
-    if s.asked > MAX_QUESTIONS:
-        failures.append(Failure("questions", f"{s.asked} questions asked"))
-    if s.card_id is not None and s.asked < MIN_QUESTIONS:
+    if s.card_id is not None and s.finished:
         done = set(s.answers.known) | s.answers.dont_know
-        if any(d.id not in done for d in s.model.drivers):
-            failures.append(
-                Failure("questions", f"too few: {s.asked} questions asked, more were possible")
-            )
+        missing = [d.id for d in s.model.drivers if d.id not in done]
+        if missing:
+            failures.append(Failure("questions", f"unanswered: {', '.join(missing)}"))
+    if s.card_id is not None:
+        estimated = set(s.rough) | s.answers.dont_know | set(s.follow_ups)
+        for d in s.model.drivers:
+            if d.plausible_range.unit in DOLLAR_UNITS and d.id in estimated:
+                if (n := s.follow_ups.count(d.id)) != 1:
+                    failures.append(Failure("questions", f"follow-up for {d.id} asked {n} times"))
+    failures += _bracket_failures(conv)
     end = result_index(conv)
     texts = model_texts(conv)
     for i, text in enumerate(texts[:end] if end is not None else texts):

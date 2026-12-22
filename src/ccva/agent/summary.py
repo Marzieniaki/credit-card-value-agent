@@ -4,7 +4,7 @@ Built only from the result table's year 2+ lines, so its sum always matches the 
 Claude repeats it; it never computes it.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 
 from ccva.calculator.money_text import MINUS, money_text, number_text
@@ -18,6 +18,11 @@ GROUPS = [
     ("Perks you said you'd use", lambda line: line["kind"] == "perk"),
     ("Foreign transaction fees", lambda line: line["kind"] == "fx_fee"),
 ]
+
+ESTIMATE_NOTES = {
+    "rough": " (includes a rough answer)",
+    "typical": " (includes a typical value you weren't sure about)",
+}
 
 TITLES = {
     "worth_it": "Why it's worth it for you",
@@ -33,6 +38,8 @@ class SummaryFacts:
     monthly_spend: Decimal  # total monthly spending used in the table
     cents_per_point: Decimal | None  # the point value the table uses (mid); None for cash back
     depends_on: str | None = None  # for "depends": the unknown with the biggest effect
+    # breakdown line key -> "rough" (uses a bracket answer) or "typical" (uses a "not sure")
+    estimates: dict[str, str] = field(default_factory=dict)
 
 
 def _year2(line: dict) -> Decimal:
@@ -121,12 +128,15 @@ def build_summary(result: dict, facts: SummaryFacts) -> dict:
         amount = sum((_year2(line) for line in members), Decimal(0))
         if amount == 0:
             continue
+        marks = {facts.estimates.get(line["key"], "") for line in members}
+        estimate = "typical" if "typical" in marks else "rough" if "rough" in marks else ""
         lines.append(
             {
                 "label": label,
                 "amount": f"{amount:.2f}",
                 "amount_text": _signed(amount),
-                "working": _working(label, members, facts),
+                "working": _working(label, members, facts) + ESTIMATE_NOTES.get(estimate, ""),
+                "estimate": estimate,
             }
         )
     total = Decimal(result["breakdown"]["year2_plus"]["mid"])

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from ccva.agent.session import Session
 from ccva.cards import load_all_cards
-from ccva.questions import MIN_QUESTIONS, Answers, decide
+from ccva.questions import Answers, decide
 from ccva.value_model import load_all_value_models
 
 ROOT = Path(__file__).parent.parent.parent
@@ -29,16 +29,45 @@ def session_for(card_id: str | None = None, today: date = TODAY) -> Session:
 
 
 def finished_session(card_id: str, known: dict, dont_know=(), today: date = TODAY) -> Session:
-    """A session whose interview has ended with these answers (state set directly)."""
+    """A session whose interview has ended with these answers (state set directly).
+
+    Every driver is asked, so a driver not in `known` is recorded as "not sure"."""
     s = session_for(card_id, today)
+    unsure = {d.id for d in s.models[card_id].drivers} - set(known)
     s.answers = Answers(
-        known={k: Decimal(v) for k, v in known.items()}, dont_know=frozenset(dont_know)
+        known={k: Decimal(v) for k, v in known.items()},
+        dont_know=frozenset(dont_know) | unsure,
     )
-    # the interview is over, so at least MIN_QUESTIONS were asked
-    s.asked = max(len(known) + len(dont_know), MIN_QUESTIONS)
+    s.asked = len(s.models[card_id].drivers)
     s.decision = decide(s.cards[card_id], s.models[card_id], s.answers, s.asked, today)
     s.pending = None
     s.finished = True
+    return s
+
+
+def plain_answer(d):
+    """A plain answer a person might give: typical amounts, no to perks, yes to the offer."""
+    unit = d.plausible_range.unit
+    if d.kind == "welcome_offer":
+        return True
+    if unit == "chance":
+        return False
+    if unit == "cents_per_point":
+        return "mid"
+    if unit == "cards":
+        return int(d.plausible_range.typical)
+    return float(d.plausible_range.typical)
+
+
+def answered_session(card_id: str, overrides: dict | None = None) -> Session:
+    """A session run through the real interview. `overrides` maps a driver id to the value,
+    or list of values sent one message at a time, the person gives for it."""
+    s = session_for(card_id)
+    left = {k: list(v) if isinstance(v, list) else [v] for k, v in (overrides or {}).items()}
+    while not s.finished:
+        d = s.driver(s.pending)
+        values = left.get(d.id)
+        s.record_answer(d.id, values.pop(0) if values else plain_answer(d))
     return s
 
 

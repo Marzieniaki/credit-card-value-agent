@@ -73,7 +73,7 @@ GITHUB_SLOTS = 4  # card-request calls to GitHub running at once
 
 BASELINE = "These figures compare having this card with not having it."
 TABLE_NOTE = (
-    "This table uses your answers plus the assumptions listed below; perks you weren't asked "
+    "This table uses your answers plus the assumptions listed below; perks you weren't sure "
     "about count as not used. The range at the top also allows for what we don't know, so its "
     "most likely figure can differ from this total."
 )

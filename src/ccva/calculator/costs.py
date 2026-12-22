@@ -36,7 +36,8 @@ def _card_fee(card: CardRecord, profile: SpendingProfile) -> CostLine:
     notes = []
     if waived:
         notes.append(f"Fee waiver applied: ${waived * periods:,.2f} a year.")
-    if fee.first_year_waived:
+    first_year_free = fee.first_year_waived and profile.welcome_offer_eligible
+    if first_year_free:
         notes.append("No fee in the first year.")
     if fee.amount == 0:
         working = ""
@@ -50,7 +51,7 @@ def _card_fee(card: CardRecord, profile: SpendingProfile) -> CostLine:
         key="card_fee",
         label="Card fee",
         kind="fee",
-        year1=ZERO if fee.first_year_waived else -yearly,
+        year1=ZERO if first_year_free else -yearly,
         year2_plus=-yearly,
         basis="card_term",
         note=" ".join(notes),

@@ -102,9 +102,15 @@ def test_offers_count_in_year1_only(sample_card):
 
 def test_assumptions_listed(sample_card):
     text = " ".join(calculate(sample_card, with_spend(), TODAY).assumptions)
-    for phrase in ("point values", "eligible for the welcome offer", "spending is spread evenly"):
+    for phrase in ("point values", "spending is spread evenly"):
         assert phrase in text
-    for phrase in ("first month", "available every year", "extra cards", "intro rate"):
+    for phrase in (
+        "eligible for the welcome offer",
+        "first month",
+        "available every year",
+        "extra cards",
+        "intro rate",
+    ):
         assert phrase not in text
 
 
@@ -142,7 +148,6 @@ def test_conditional_assumptions(make_card):
     profile = spend(grocery=400).model_copy(update={"additional_cards": 1})
     text = " ".join(calculate(card, profile, TODAY).assumptions)
     for phrase in (
-        "eligible for the welcome offer",
         "first month",
         "available every year",
         "extra cards",
@@ -150,6 +155,7 @@ def test_conditional_assumptions(make_card):
         "spending is spread evenly",
     ):
         assert phrase in text
+    assert "eligible for the welcome offer" not in text
     assert "point values" not in text
 
 

@@ -18,6 +18,7 @@ EXPECTED_IDS = {
         "carried_balance",
         "perk:airport_lounge_visits",
         "perk:nexus_rebate",
+        "welcome_offer",
         "redemption_style",
         "additional_cards",
     ],
@@ -28,6 +29,7 @@ EXPECTED_IDS = {
         "carried_balance",
         "perk:dashpass",
         "perk:petro_canada_savings",
+        "welcome_offer",
         "redemption_style",
         "additional_cards",
     ],
@@ -40,6 +42,7 @@ EXPECTED_IDS = {
         "carried_balance",
         "perk:petro_canada_savings",
         "perk:dashpass",
+        "welcome_offer",
     ],
     "rbc_cash_back_preferred_world_elite_mastercard": [
         "spend:grocery",
@@ -53,6 +56,7 @@ EXPECTED_IDS = {
         "perk:dashpass",
         "perk:petro_canada_savings",
         "perk:mastercard_travel_pass",
+        "welcome_offer",
         "additional_cards",
     ],
     "wealthsimple_visa_infinite_plus": [
@@ -61,6 +65,7 @@ EXPECTED_IDS = {
         "carried_balance",
         "waiver:assets_100k",
         "waiver:direct_deposit_4k",
+        "welcome_offer",
     ],
 }
 CHOSEN = {

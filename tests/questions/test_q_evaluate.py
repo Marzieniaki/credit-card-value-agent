@@ -64,6 +64,7 @@ def test_profile_for_maps_every_kind(real_cards, real_models):
         "redemption_style": high_cents,
         "additional_cards": Decimal(2),
         "carried_balance": Decimal(700),
+        "welcome_offer": Decimal(1),
     }
     p = profile_for(m, v)
     assert p.monthly_spend == {
@@ -78,7 +79,15 @@ def test_profile_for_maps_every_kind(real_cards, real_models):
 def test_profile_for_waivers(real_models):
     m = real_models[WS]
     v = typical_values(m) | {"waiver:assets_100k": Decimal(1), "waiver:direct_deposit_4k": 0}
+    v |= {"welcome_offer": Decimal(1)}
     assert profile_for(m, v).fee_waivers_met == frozenset({"assets_100k"})
+
+
+def test_profile_for_welcome_offer(real_models):
+    m = real_models[AVION]
+    v = typical_values(m) | {"perk:dashpass": 0, "perk:petro_canada_savings": 0}
+    assert profile_for(m, v | {"welcome_offer": Decimal(0)}).welcome_offer_eligible is False
+    assert profile_for(m, v | {"welcome_offer": Decimal(1)}).welcome_offer_eligible is True
 
 
 def test_profile_for_rejects_a_fractional_yes_no(real_models):
@@ -91,7 +100,7 @@ def test_matches_calculator_when_all_answered(real_cards, real_models):
         m = real_models[card_id]
         v = typical_values(m)
         for d in m.drivers:
-            if d.kind in ("perk_use", "fee_waiver"):
+            if d.kind in ("perk_use", "fee_waiver", "welcome_offer"):
                 v[d.id] = Decimal(1)
             if d.kind == "redemption_style":
                 v[d.id] = d.plausible_range.low
