@@ -32,3 +32,11 @@ def test_value_models_load_with_welcome_offer(real_cards):
         assert welcome.question.endswith("?")
         assert real_cards[card_id].name in welcome.question
         assert len(welcome.question) <= 200
+
+
+def test_welcome_question_says_not_had_recently(real_cards):
+    for card_id, model in load_all_value_models(VALUE_MODELS_DIR, real_cards).items():
+        q = next(d for d in model.drivers if d.id == "welcome_offer").question
+        assert q.startswith(f"Would you be a new cardholder for the {real_cards[card_id].name} ")
+        assert "(meaning you haven't had it recently)" in q
+        assert q.endswith("?") and len(q) <= 200
