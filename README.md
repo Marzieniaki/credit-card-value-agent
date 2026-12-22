@@ -4,7 +4,7 @@ Piggy Bank is an AI agent that estimates whether a specific Canadian credit card
 
 Pick a card and answer one question for each thing about the card that changes the money, one at a time. Not sure of an amount? Piggy Bank offers three rough ranges; if you're still not sure, it uses a typical value and says so in the result. Piggy Bank returns the card's estimated **net annual value**: rewards, sign-up bonus and perks you would use, minus the annual fee, foreign-exchange fees and interest. The value is shown as a **range**, with the **break-even point**, **year 1** and **year 2+** shown separately, and every assumption listed. It ends with a short summary of *why* the card is or isn't worth it, with the sum written out (for example "594 − 120 − 90 = 384").
 
-> **Status: Phases 0–7 done.** The agent works as a web page and as a terminal chat for 5 Canadian cards, and an end-to-end evaluation checks it. Phase 8 (release) is in progress: Piggy Bank runs on Render ([docs/DEPLOY.md](docs/DEPLOY.md)), and card requests ("Don't see your card?") are live. Piggy Bank now asks about everything that changes the money instead of assuming it (branch `ask-everything`). See [docs/PLAN.md](docs/PLAN.md).
+> **Status: Phases 0–7 done.** The agent works as a web page and as a terminal chat for 5 Canadian cards, and an end-to-end evaluation checks it. Phase 8 (release) is in progress: Piggy Bank runs on Render ([docs/DEPLOY.md](docs/DEPLOY.md)), and card requests ("Don't see your card?") are live. Piggy Bank now asks about everything that changes the money instead of assuming it, and small follow-up fixes to its notes and defaults are in progress (branch `small-fixes`). See [docs/PLAN.md](docs/PLAN.md).
 
 ## How it works
 
@@ -56,7 +56,7 @@ The app protects the key's owner from large bills with limits you can change in 
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `DAILY_SPEND_LIMIT_USD` | 10 | estimated API spending a day (Toronto time); then no new checks or messages until tomorrow |
+| `DAILY_SPEND_LIMIT_USD` | 16 | estimated API spending a day (Toronto time); then no new checks or messages until tomorrow |
 | `DAILY_CONVERSATION_LIMIT` | 100 | checks a day |
 | `CONVERSATIONS_PER_VISITOR` | 5 | checks a day from one IP address (kept in memory only) |
 | `MESSAGES_PER_CONVERSATION` | 40 | messages in one check |
