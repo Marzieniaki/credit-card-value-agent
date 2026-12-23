@@ -83,6 +83,7 @@ The full test suite (786 tests, including Playwright tests of the page in a head
 ## Limitations
 
 - **Coverage.** Five cards, entered and verified by hand. Terms change, and welcome offers in the current data end between February and March 2027.
+- **Not maintained.** The project is finished and the card data will not be updated. Card terms were checked against the issuers' pages on 2026-12-22. Welcome offers in the data end between February and March 2027, and from June 2027, when the data is more than 180 days old, the live demo no longer gives a verdict.
 - **Valuations are assumptions.** Points are valued at low, mid and high cents-per-point figures based on the issuer's redemption options, with a stated assumption where the issuer publishes no rate; perks are valued only if the person says they would use them, at stated assumptions. Insurance is not given a dollar value.
 - **Simplifications.** Spending is assumed to be even across the year; there are no partial-year values, store-specific rates or merchant-classification edge cases. One card's shared bonus cap is modelled on the bonus categories only, which can overstate points for very high total spending (noted in the card data).
 - **One card against no card.** The verdict does not compare two cards or a no-fee alternative.
