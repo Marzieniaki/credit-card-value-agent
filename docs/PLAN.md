@@ -297,7 +297,7 @@ A value model lists **drivers**. A driver is one unknown about the user that cha
 - Done: the deploy checklist ([DEPLOY.md](DEPLOY.md)); the app runs at https://credit-card-value-agent.onrender.com on Render's free plan, deployed from `main` after CI passes; card requests are live; the README Demo section has the link and screenshots.
 - Card data: on 2026-12-22 every field of all 5 cards was checked against their 22 source pages, with no differences. `last_verified` stays 2026-12-11 (current until 2027-03-11), because changing a card file invalidates the eval recordings. Welcome offers end on 2027-02-02, 2027-02-24 and 2027-03-01.
 - Fresh clone (2026-12-22): a new clone of `main` (`aeb7f7c`), with no `.env` or API key, followed the README's "How to run" steps: `uv sync`, the Playwright browser install, `uv run pytest` (786 passed, 0 skipped, 11 minutes) and `uv run ruff check` all passed. `fastapi dev` served the page with all 5 cards, and starting a check without a key answered "The demo is not available right now." Setup took a few minutes. The terminal chat and a live check need an API key and were not run.
-- Remaining: the portfolio write-up (`docs/WRITEUP.md`).
+- Write-up (2026-12-23): [WRITEUP.md](WRITEUP.md) covers the problem, the split between Claude and code, how invented features are prevented, the evaluation results and the limitations. Phase 8 is done.
 
 ---
 
