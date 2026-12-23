@@ -4,7 +4,7 @@ Piggy Bank is an AI agent that estimates whether a specific Canadian credit card
 
 Pick a card and answer one question for each thing about the card that changes the money, one at a time. Not sure of an amount? Piggy Bank offers three rough ranges; if you're still not sure, it uses a typical value and says so in the result. Piggy Bank returns the card's estimated **net annual value**: rewards, sign-up bonus and perks you would use, minus the annual fee, foreign-exchange fees and interest. The value is shown as a **range**, with the **break-even point**, **year 1** and **year 2+** shown separately, and every assumption listed. It ends with a short summary of *why* the card is or isn't worth it, with the sum written out (for example "594 − 120 − 90 = 384").
 
-> **Status: Phases 0–7 done; Phase 8 (release) in progress.** Piggy Bank runs as a web page and as a terminal chat for 5 Canadian cards, checked by an end-to-end evaluation. It is live on Render ([docs/DEPLOY.md](docs/DEPLOY.md)), with card requests enabled. Card terms were re-checked against the issuers' pages on 2026-12-22 with no changes, and a fresh clone ran by following this README. Remaining: a portfolio write-up. See [docs/PLAN.md](docs/PLAN.md).
+> **Status: Phases 0–8 done.** Piggy Bank runs as a web page and as a terminal chat for 5 Canadian cards, checked by an end-to-end evaluation. It is live on Render ([docs/DEPLOY.md](docs/DEPLOY.md)), with card requests enabled. Card terms were re-checked against the issuers' pages on 2026-12-22 with no changes, and a fresh clone ran by following this README. A portfolio write-up is in [docs/WRITEUP.md](docs/WRITEUP.md). See [docs/PLAN.md](docs/PLAN.md).
 
 ## Demo
 
@@ -111,6 +111,7 @@ The page is also tested in a real (headless) browser with Playwright, using a fa
 | [docs/DATA.md](docs/DATA.md) | Card record schema, validation rules, last-verified policy, a fictional sample card |
 | [docs/RISKS.md](docs/RISKS.md) | Risks and how the design reduces them |
 | [docs/DEPLOY.md](docs/DEPLOY.md) | Deployment checklist for Render, settings and rollback |
+| [docs/WRITEUP.md](docs/WRITEUP.md) | Portfolio write-up: the problem, the split between Claude and code, evaluation results, limitations |
 | [eval/reports/](eval/reports/) | Reports from live evaluation runs |
 
 ## Disclaimer
